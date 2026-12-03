@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-noto-thai), var(--font-inter), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-noto-thai), var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+/* SweetAlert2 Clean Enterprise Styling */
+.swal2-popup.pg-swal-popup {
+  border-radius: 1rem;
+  padding: 1.75rem;
+  font-family: var(--font-noto-thai), var(--font-inter), system-ui, sans-serif;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+}
+
+.swal2-icon.pg-swal-icon {
+  border: none !important;
+  margin: 0.5rem auto 1rem auto !important;
+  width: 4rem !important;
+  height: 4rem !important;
+  border-radius: 9999px;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+
+.swal2-title.pg-swal-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.swal2-html-container.pg-swal-html {
+  font-size: 0.9375rem;
+  color: #475569;
+  line-height: 1.6;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .print-full {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}

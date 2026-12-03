@@ -1399,11 +1399,14 @@ function showLoadingAnimation(userId, seconds) {
 // ========== TRIGGER MANAGEMENT ==========
 function setupSystemTriggers() {
   console.log('⚙️ กำลังตั้งค่า System Triggers...');
+  const settings = firebaseGet(`${CONFIG.DB.SETTINGS}/default`) || {};
+  const pendingApprovalReminderHour = getPendingApprovalReminderHour(settings);
   
   // ลบ triggers เดิมทั้งหมด
   const triggers = ScriptApp.getProjectTriggers();
   triggers.forEach(trigger => {
     if (trigger.getHandlerFunction() === 'sendMeetingReminders' ||
+        trigger.getHandlerFunction() === 'sendPendingApprovalReminder' ||
         trigger.getHandlerFunction() === 'autoCancelOverdueBookings' ||
         trigger.getHandlerFunction() === 'checkAndRunEndOfMonthSummary' ||
         trigger.getHandlerFunction() === 'cleanupInactiveUsers') {
@@ -1419,14 +1422,22 @@ function setupSystemTriggers() {
     .create();
   console.log('✅ สร้าง Trigger: sendMeetingReminders (ทุก 10 นาที)');
   
-  // 2. สร้าง Trigger สำหรับ Auto Cancel (ทุก 30 นาที)
+  // 2. สร้าง Trigger สรุปรายการที่ยังรออนุมัติ (ทุกวัน 09:00)
+  ScriptApp.newTrigger('sendPendingApprovalReminder')
+    .timeBased()
+    .atHour(pendingApprovalReminderHour)
+    .everyDays(1)
+    .create();
+  console.log(`✅ สร้าง Trigger: sendPendingApprovalReminder (ทุกวัน ${formatTriggerHour(pendingApprovalReminderHour)})`);
+
+  // 3. สร้าง Trigger สำหรับ Auto Cancel (ทุก 30 นาที)
   ScriptApp.newTrigger('autoCancelOverdueBookings')
     .timeBased()
     .everyMinutes(30)
     .create();
   console.log('✅ สร้าง Trigger: autoCancelOverdueBookings (ทุก 30 นาที)');
   
-  // 3. สร้าง Trigger สำหรับ End of Month Summary (ทุกวันตอน 20:00)
+  // 4. สร้าง Trigger สำหรับ End of Month Summary (ทุกวันตอน 20:00)
   ScriptApp.newTrigger('checkAndRunEndOfMonthSummary')
     .timeBased()
     .atHour(20)
@@ -1434,7 +1445,7 @@ function setupSystemTriggers() {
     .create();
   console.log('✅ สร้าง Trigger: checkAndRunEndOfMonthSummary (ทุกวัน 20:00)');
   
-  // 4. สร้าง Trigger สำหรับ Cleanup Inactive Users (ทุกวันตอน 03:00)
+  // 5. สร้าง Trigger สำหรับ Cleanup Inactive Users (ทุกวันตอน 03:00)
   ScriptApp.newTrigger('cleanupInactiveUsers')
     .timeBased()
     .atHour(3)
@@ -1447,6 +1458,7 @@ function setupSystemTriggers() {
     setupAt: new Date().toISOString(),
     triggers: [
       { name: 'sendMeetingReminders', schedule: 'every 10 minutes' },
+      { name: 'sendPendingApprovalReminder', schedule: `every day at ${formatTriggerHour(pendingApprovalReminderHour)}` },
       { name: 'autoCancelOverdueBookings', schedule: 'every 30 minutes' },
       { name: 'checkAndRunEndOfMonthSummary', schedule: 'every day at 20:00' },
       { name: 'cleanupInactiveUsers', schedule: 'every day at 03:00' }
@@ -1499,6 +1511,27 @@ function runReminderManually(params) {
     };
   } catch (error) {
     console.error('Error running reminder:', error);
+    return { success: false, message: 'เกิดข้อผิดพลาด: ' + error.toString() };
+  }
+}
+
+function runPendingApprovalReminderManually(params) {
+  const lineUserId = params.lineUserId;
+  const primaryId = getPrimaryUserId(lineUserId);
+
+  if (!isAdmin(primaryId)) {
+    return { success: false, message: 'ไม่มีสิทธิ์ (ต้องเป็น Admin เท่านั้น)' };
+  }
+
+  try {
+    const result = sendPendingApprovalReminder();
+    return {
+      success: true,
+      message: `✅ ส่งสรุปรายการรออนุมัติแล้ว ${result.data.sentCount} คน`,
+      data: result.data
+    };
+  } catch (error) {
+    console.error('Error running pending approval reminder:', error);
     return { success: false, message: 'เกิดข้อผิดพลาด: ' + error.toString() };
   }
 }
@@ -1585,6 +1618,10 @@ function handleRequest(e) {
     }
     if (path === 'admin/run-reminder') {
       const result = runReminderManually(params);
+      return jsonResponse(result.success, result.data, result.message);
+    }
+    if (path === 'admin/run-pending-approval-reminder') {
+      const result = runPendingApprovalReminderManually(params);
       return jsonResponse(result.success, result.data, result.message);
     }
     if (path === 'admin/run-auto-cancel') {
@@ -2553,6 +2590,11 @@ function createBooking(params) {
       };
     }
   }
+
+  // ระยะเวลาการแจ้งเตือนเป็นระยะเวลาจองล่วงหน้าขั้นต่ำด้วย เพื่อให้มีเวลา
+  // ส่งการแจ้งเตือนก่อนเริ่มประชุมเสมอ (ตรวจฝั่ง server เพื่อป้องกันการข้ามจาก client)
+  const leadTimeValidation = validateBookingLeadTime(startTime);
+  if (!leadTimeValidation.success) return leadTimeValidation;
   
   let roomName = '';
   const rooms = firebaseGet(CONFIG.DB.ROOMS) || {};
@@ -2692,6 +2734,13 @@ function updateBooking(params) {
             return { success: false, message: 'ช่วงเวลาที่เลือกไม่ว่าง' };
           }
         }
+      }
+
+      // ตรวจเฉพาะเมื่อมีการเปลี่ยนเวลาเริ่ม เพื่อให้ยังแก้ไขรายละเอียดของ
+      // การจองเดิมได้ แม้เวลาการจองนั้นจะเข้าใกล้เวลาเริ่มแล้ว
+      if (params.startTime) {
+        const leadTimeValidation = validateBookingLeadTime(new Date(params.startTime));
+        if (!leadTimeValidation.success) return leadTimeValidation;
       }
       
       const updates = {
@@ -3423,7 +3472,9 @@ function getSettings(params) {
     const defaultSettings = {
       appName: 'Meeting Room',
       requireApproval: 'true',
-      reminderMinutesList: '1440,120,60,30,15', // 1 วัน, 2 ชม., 1 ชม., 30 นาที, 15 นาที
+      reminderMinutes: '30',
+      reminderMinutesList: '30',
+      pendingApprovalReminderHour: '9',
       maxBookingDays: '7',
       maxMultiDayBooking: '7',
       minBookingMinutes: '30',
@@ -3452,8 +3503,66 @@ function getSettings(params) {
     settings.cleanupDays = '30';
     firebasePatch(`${CONFIG.DB.SETTINGS}/default`, { cleanupDays: '30' });
   }
+
+  if (settings.pendingApprovalReminderHour === undefined || settings.pendingApprovalReminderHour === null) {
+    settings.pendingApprovalReminderHour = '9';
+    firebasePatch(`${CONFIG.DB.SETTINGS}/default`, { pendingApprovalReminderHour: '9' });
+  }
   
   return { success: true, data: settings };
+}
+
+// คืนค่าระยะเวลาจองล่วงหน้าขั้นต่ำจากการตั้งค่าแจ้งเตือน
+// รองรับข้อมูลเก่าที่เคยเก็บหลายจุดแจ้งเตือน โดยเลือกค่าที่มากที่สุด
+// เพื่อให้มีเวลาส่งแจ้งเตือนครบทุกจุดที่ยังเปิดใช้งานอยู่
+function getBookingLeadTimeMinutes(settings) {
+  settings = settings || {};
+  const configuredValue = settings.reminderMinutes !== undefined && settings.reminderMinutes !== null
+    ? String(settings.reminderMinutes).trim()
+    : String(settings.reminderMinutesList || '').trim();
+
+  if (!configuredValue || configuredValue === 'none') return 0;
+
+  const points = configuredValue.split(',')
+    .map(value => parseInt(value.trim(), 10))
+    .filter(value => Number.isFinite(value) && value > 0);
+
+  return points.length ? Math.max.apply(null, points) : 0;
+}
+
+function formatLeadTime(minutes) {
+  if (minutes % 1440 === 0) return `${minutes / 1440} วัน`;
+  if (minutes % 60 === 0) return `${minutes / 60} ชั่วโมง`;
+  return `${minutes} นาที`;
+}
+
+function getPendingApprovalReminderHour(settings) {
+  const parsedHour = parseInt(settings && settings.pendingApprovalReminderHour, 10);
+  return Number.isInteger(parsedHour) && parsedHour >= 0 && parsedHour <= 23 ? parsedHour : 9;
+}
+
+function formatTriggerHour(hour) {
+  return `${String(hour).padStart(2, '0')}:00`;
+}
+
+function validateBookingLeadTime(startTime) {
+  if (!(startTime instanceof Date) || isNaN(startTime.getTime())) {
+    return { success: false, message: 'รูปแบบเวลาเริ่มต้นไม่ถูกต้อง' };
+  }
+
+  const settings = firebaseGet(`${CONFIG.DB.SETTINGS}/default`) || {};
+  const leadMinutes = getBookingLeadTimeMinutes(settings);
+  if (leadMinutes === 0) return { success: true };
+
+  const minimumStartTime = Date.now() + (leadMinutes * 60 * 1000);
+  if (startTime.getTime() < minimumStartTime) {
+    return {
+      success: false,
+      message: `ไม่สามารถจองได้ กรุณาจองล่วงหน้าอย่างน้อย ${formatLeadTime(leadMinutes)} ตามการตั้งค่าแจ้งเตือน`
+    };
+  }
+
+  return { success: true };
 }
 
 function updateSettings(params) {
@@ -3477,6 +3586,13 @@ function updateSettings(params) {
       updates.reminderMinutesList = updates.reminderMinutes;
     }
   }
+  if (params.pendingApprovalReminderHour !== undefined && params.pendingApprovalReminderHour !== null) {
+    const pendingApprovalReminderHour = parseInt(params.pendingApprovalReminderHour, 10);
+    if (!Number.isInteger(pendingApprovalReminderHour) || pendingApprovalReminderHour < 0 || pendingApprovalReminderHour > 23) {
+      return { success: false, message: 'เวลาแจ้งรายการค้างอนุมัติไม่ถูกต้อง' };
+    }
+    updates.pendingApprovalReminderHour = String(pendingApprovalReminderHour);
+  }
   if (params.maxBookingDays) updates.maxBookingDays = params.maxBookingDays;
   if (params.maxMultiDayBooking) updates.maxMultiDayBooking = params.maxMultiDayBooking;
   if (params.minBookingMinutes) updates.minBookingMinutes = params.minBookingMinutes;
@@ -3497,6 +3613,40 @@ function updateSettings(params) {
   }
   
   return { success: true, message: 'บันทึกสำเร็จ' };
+}
+
+// ========== PENDING-APPROVAL DAILY SUMMARY (เฉพาะ Admin) ==========
+function sendPendingApprovalReminder() {
+  const bookings = firebaseGet(CONFIG.DB.BOOKINGS) || {};
+  const pendingCount = Object.keys(bookings)
+    .filter(key => bookings[key].status === 'pending')
+    .length;
+
+  // ไม่มีรายการค้างอนุมัติ: ไม่ส่งข้อความ เพื่อไม่ให้รบกวนแอดมิน
+  if (pendingCount === 0) {
+    console.log('⏳ ไม่มีรายการรออนุมัติ ไม่ส่งสรุปรายวัน');
+    return { success: true, data: { pendingCount: 0, sentCount: 0 } };
+  }
+
+  const users = firebaseGet(CONFIG.DB.USERS) || {};
+  let sentCount = 0;
+  Object.keys(users).forEach(key => {
+    const user = users[key];
+    if (user.role !== 'admin' || !user.lineUserId || user.status !== 'active' || !userWantsNotifications(user)) {
+      return;
+    }
+
+    try {
+      // ใช้ Flex รายการรออนุมัติเดิม ซึ่งมีจำนวนรวมและปุ่มอนุมัติ/ยกเลิกทุกรายการ
+      sendPendingBookings(user.lineUserId);
+      sentCount++;
+    } catch (error) {
+      console.error(`❌ ส่งสรุปรายการรออนุมัติให้ ${user.lineUserId} ไม่สำเร็จ:`, error);
+    }
+  });
+
+  console.log(`⏳ ส่งสรุปรายการรออนุมัติ ${pendingCount} รายการ ให้แอดมิน ${sentCount} คน`);
+  return { success: true, data: { pendingCount, sentCount } };
 }
 
 // ========== REMINDER FUNCTION (เฉพาะ Admin/Manager) ==========
@@ -4683,6 +4833,7 @@ function forceCreateCollections() {
       appName: 'Meeting Room',
       requireApproval: 'true',
       reminderMinutes: '30',
+      pendingApprovalReminderHour: '9',
       maxBookingDays: '7',
       maxMultiDayBooking: '7',
       minBookingMinutes: '30',

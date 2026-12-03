@@ -2,6 +2,7 @@ const express = require('express');
 const { MongoClient, ObjectId } = require('mongodb');
 const cors = require('cors');
 const path = require('path');
+const https = require('https');
 const { onRequest } = require('firebase-functions/v2/https');
 
 require('dotenv').config({ path: path.join(__dirname, '.env') });
@@ -89,6 +90,91 @@ function handleApiError(res, err) {
 
     return res.status(500).json({ error: err.message || 'Internal server error' });
 }
+
+// ===== Google Sheets – UserData endpoint =====
+const SHEET_ID = '1ar8TU_vt3LaMbbHb1UE_2TP7ElN0vLqK7dSUxGIW230';
+const SHEET_GID = '0';
+const SHEET_CSV_URL =
+    `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${SHEET_GID}`;
+
+/** ดึง URL แบบ redirect ตาม (follow up to 5 hops) แล้วคืน string */
+function fetchUrl(url, redirectCount = 0) {
+    return new Promise((resolve, reject) => {
+        if (redirectCount > 5) return reject(new Error('Too many redirects'));
+        https.get(url, (res) => {
+            if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+                return resolve(fetchUrl(res.headers.location, redirectCount + 1));
+            }
+            if (res.statusCode !== 200) {
+                return reject(new Error(`HTTP ${res.statusCode}`));
+            }
+            let data = '';
+            res.setEncoding('utf8');
+            res.on('data', chunk => { data += chunk; });
+            res.on('end', () => resolve(data));
+            res.on('error', reject);
+        }).on('error', reject);
+    });
+}
+
+/** แปลง CSV เป็น Array of objects */
+function parseCSV(text) {
+    text = text.replace(/\r\r\n/g, '\n').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    const lines = text.trim().split('\n').filter(l => l.trim());
+    if (lines.length === 0) return [];
+
+    const parseRow = (line) => {
+        const cols = [];
+        let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+            const c = line[i];
+            if (c === '"') {
+                if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+                else inQ = !inQ;
+            } else if (c === ',' && !inQ) { cols.push(cur); cur = ''; }
+            else cur += c;
+        }
+        cols.push(cur);
+        return cols;
+    };
+
+    const headers = parseRow(lines[0]);
+    const nameIdx = headers.indexOf('DisplayName');
+    const picIdx  = headers.indexOf('ProfileUrl');
+    if (nameIdx === -1 || picIdx === -1) return [];
+
+    return lines.slice(1)
+        .map((line, i) => {
+            const cols = parseRow(line);
+            return {
+                idx: i + 1,
+                name: (cols[nameIdx] || '').trim(),
+                pic:  (cols[picIdx]  || '').trim(),
+            };
+        })
+        .filter(u => u.name && u.pic);
+}
+
+// Cache เบาๆ กัน hit Google Sheets ถี่เกินไป
+let sheetsCache = { data: null, fetchedAt: 0 };
+const CACHE_TTL_MS = 60 * 1000; // 1 นาที
+
+app.get('/api/sheets/userdata', async (req, res) => {
+    try {
+        const now = Date.now();
+        if (!sheetsCache.data || now - sheetsCache.fetchedAt > CACHE_TTL_MS) {
+            const csv = await fetchUrl(SHEET_CSV_URL);
+            sheetsCache = { data: parseCSV(csv), fetchedAt: now };
+        }
+        res.setHeader('Cache-Control', 'public, max-age=60');
+        res.json({ ok: true, total: sheetsCache.data.length, users: sheetsCache.data });
+    } catch (err) {
+        console.error('Sheets fetch error:', err.message);
+        res.status(502).json({ ok: false, error: err.message });
+    }
+});
+
+// =============================================
 
 app.get('/health', async (req, res) => {
     try {

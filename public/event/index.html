@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎅🎄 Christmas Super Dance Party 2026!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Kanit:wght@400;600;700;900&family=Fredoka+One&family=Mitr:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: #090117;
+      overflow-x: hidden;
+      min-height: 100vh;
+      color: #fff;
+      user-select: none;
+    }
+
+    /* ===== PARTY HALL BACKGROUND ===== */
+    .party-hall-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 40, 70, 0.28) 0%, transparent 60%),
+        radial-gradient(ellipse at 15% 30%, rgba(46, 204, 113, 0.25) 0%, transparent 45%),
+        radial-gradient(ellipse at 85% 30%, rgba(241, 196, 15, 0.25) 0%, transparent 45%),
+        linear-gradient(180deg, #150228 0%, #0d041d 50%, #06010e 100%);
+    }
+
+    /* Laser beams sweep */
+    .laser-beam {
+      position: fixed;
+      top: -40px;
+      width: 4px;
+      height: 120vh;
+      opacity: 0.7;
+      filter: blur(2px);
+      transform-origin: top center;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .laser-1 { left: 10%; background: #ff0055; box-shadow: 0 0 15px #ff0055; animation: laserSweep1 4s ease-in-out infinite alternate; }
+    .laser-2 { left: 50%; background: #00ffaa; box-shadow: 0 0 15px #00ffaa; animation: laserSweep2 3.2s ease-in-out infinite alternate; }
+    .laser-3 { right: 10%; background: #ffd700; box-shadow: 0 0 15px #ffd700; animation: laserSweep3 4.5s ease-in-out infinite alternate; }
+    @keyframes laserSweep1 { 0% { transform: rotate(-35deg); } 100% { transform: rotate(15deg); } }
+    @keyframes laserSweep2 { 0% { transform: rotate(-25deg); } 100% { transform: rotate(25deg); } }
+    @keyframes laserSweep3 { 0% { transform: rotate(35deg); } 100% { transform: rotate(-15deg); } }
+
+    /* Moving Spotlights */
+    .party-spotlight {
+      position: fixed;
+      top: -120px;
+      width: 320px;
+      height: 700px;
+      border-radius: 50%;
+      filter: blur(65px);
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: 1;
+      animation: spotDance 6s ease-in-out infinite alternate;
+    }
+    @keyframes spotDance {
+      0% { transform: rotate(-20deg) scale(0.9); }
+      50% { transform: rotate(0deg) scale(1.15); }
+      100% { transform: rotate(20deg) scale(0.95); }
+    }
+
+    /* ===== DISCO BALL (SPINNING AT TOP) ===== */
+    .disco-ball-wrap {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+    .disco-chain {
+      width: 3px;
+      height: 38px;
+      background: linear-gradient(180deg, #666, #aaa);
+    }
+    .disco-ball {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 35% 35%, #ffffff 0%, #d8d8d8 35%, #888888 70%, #333333 100%);
+      box-shadow:
+        0 0 25px rgba(255,255,255,0.8),
+        0 0 60px rgba(255,215,0,0.5);
+      position: relative;
+      animation: discoSpin 3s linear infinite;
+    }
+    @keyframes discoSpin {
+      0% { filter: hue-rotate(0deg); }
+      100% { filter: hue-rotate(360deg); }
+    }
+    .disco-ball::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.3) 0px, transparent 2px, transparent 8px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.3) 0px, transparent 2px, transparent 8px);
+    }
+
+    /* ===== CHRISTMAS DECORATIONS (BUNTING & GARLAND) ===== */
+    .roof-garland {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      z-index: 25;
+      pointer-events: none;
+      padding: 0 10px;
+    }
+    .garland-bulb {
+      width: 14px;
+      height: 20px;
+      border-radius: 50% 50% 45% 45%;
+      animation: bulbBlink 0.9s ease-in-out infinite alternate;
+      box-shadow: 0 0 16px currentColor;
+    }
+    @keyframes bulbBlink {
+      0% { opacity: 0.3; transform: scale(0.85); }
+      100% { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* Falling Snow & Gold Stars */
+    .fx-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      overflow: hidden;
+    }
+    .falling-snow {
+      position: absolute;
+      top: -20px;
+      color: rgba(255,255,255,0.9);
+      animation: snowFall var(--sd, 6s) linear infinite var(--delay, 0s);
+      text-shadow: 0 0 8px rgba(255,255,255,0.9);
+    }
+    @keyframes snowFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 0.9; }
+      100% { transform: translateY(105vh) rotate(360deg); opacity: 0.15; }
+    }
+    .falling-confetti {
+      position: absolute;
+      top: -20px;
+      width: 10px;
+      height: 14px;
+      border-radius: 3px;
+      animation: confettiSpin var(--cd, 5s) linear infinite var(--cdelay, 0s);
+    }
+    @keyframes confettiSpin {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0.2; }
+    }
+
+    /* Floating Musical Notes */
+    .party-note {
+      position: fixed;
+      font-size: 1.6rem;
+      pointer-events: none;
+      z-index: 4;
+      animation: noteRise var(--nd, 5s) ease-out infinite var(--ndelay, 0s);
+    }
+    @keyframes noteRise {
+      0% { transform: translateY(100vh) rotate(-15deg) scale(0.6); opacity: 0; }
+      20% { opacity: 0.9; }
+      80% { opacity: 0.7; }
+      100% { transform: translateY(-10vh) rotate(30deg) scale(1.3); opacity: 0; }
+    }
+
+    /* ===== MAIN CONTAINER ===== */
+    .stage-wrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 50px;
+      padding-bottom: 90px;
+    }
+
+    /* Header Banner */
+    .party-header {
+      text-align: center;
+      margin-bottom: 12px;
+      z-index: 25;
+      padding: 0 16px;
+    }
+    .party-title {
+      font-family: 'Chewy', cursive;
+      font-size: clamp(2.3rem, 7.5vw, 5rem);
+      line-height: 1;
+      color: #fff;
+      text-shadow:
+        4px 4px 0 #c0392b,
+        -3px -3px 0 #1e824c,
+        0 0 40px rgba(255, 215, 0, 0.9);
+      animation: titleBounce 1.8s ease-in-out infinite alternate;
+    }
+    @keyframes titleBounce {
+      0% { transform: rotate(-2deg) scale(0.98); }
+      100% { transform: rotate(2deg) scale(1.02); }
+    }
+    .party-subtitle {
+      font-family: 'Fredoka One', cursive;
+      color: #ffd700;
+      font-size: clamp(1rem, 2.8vw, 1.5rem);
+      letter-spacing: 0.06em;
+      margin-top: 6px;
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.7);
+    }
+
+    /* Party Bar Controls */
+    .party-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      z-index: 25;
+      padding: 0 16px;
+    }
+    .guest-counter-pill {
+      background: linear-gradient(135deg, #c0392b, #8e1c14);
+      border: 3px solid #ffd700;
+      border-radius: 999px;
+      padding: 7px 20px;
+      font-family: 'Chewy', cursive;
+      font-size: 1.15rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .guest-counter-pill .count {
+      color: #ffd700;
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+    .search-input-wrap {
+      position: relative;
+      width: 250px;
+    }
+    .search-input-field {
+      width: 100%;
+      padding: 9px 38px 9px 18px;
+      border-radius: 999px;
+      border: 3px solid #ffd700;
+      background: rgba(255,255,255,0.15);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      font-family: 'Kanit', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .search-input-field::placeholder { color: rgba(255,255,255,0.65); }
+
+    /* Interactive Buttons */
+    .party-btn {
+      font-family: 'Chewy', cursive;
+      font-size: 1.1rem;
+      padding: 8px 22px;
+      border-radius: 999px;
+      border: 3px solid #fff;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .party-btn:hover {
+      transform: scale(1.08) rotate(-2deg);
+      box-shadow: 0 8px 25px rgba(255,215,0,0.6);
+    }
+    .party-btn:active { transform: scale(0.95); }
+    .btn-hyper { background: linear-gradient(135deg, #ffd700, #ff8c00); color: #000; }
+    .btn-cheer { background: linear-gradient(135deg, #ff0077, #9900ff); color: #fff; }
+
+    /* ===== BIG DISCO DANCE FLOOR (THE VENUE) ===== */
+    .disco-stage-hall {
+      position: relative;
+      width: 95%;
+      max-width: 1380px;
+      min-height: 560px;
+      margin: 0 auto;
+      border-radius: 40px;
+      padding: 36px 20px 70px;
+      /* 3D Disco Tiles Texture */
+      background:
+        radial-gradient(circle at 50% 20%, rgba(255,255,255,0.1) 0%, transparent 60%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 2px, transparent 2px, transparent 65px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 2px, transparent 2px, transparent 65px),
+        linear-gradient(180deg, rgba(35, 12, 65, 0.88) 0%, rgba(18, 6, 38, 0.96) 100%);
+      border: 4px solid rgba(255, 215, 0, 0.65);
+      box-shadow:
+        0 0 50px rgba(255, 215, 0, 0.35),
+        0 20px 60px rgba(0,0,0,0.8),
+        inset 0 0 100px rgba(0,0,0,0.7);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 38px 24px;
+    }
+
+    /* Glowing LED Stage Trim */
+    .disco-stage-hall::before {
+      content: '';
+      position: absolute;
+      top: -3px; left: 15%; right: 15%; height: 5px;
+      background: linear-gradient(90deg, transparent, #ff0055, #00ffaa, #ffd700, #ff00ff, transparent);
+      border-radius: 999px;
+      box-shadow: 0 0 20px #00ffaa;
+      animation: neonPulse 2s ease-in-out infinite alternate;
+    }
+    @keyframes neonPulse {
+      0% { filter: brightness(0.7); opacity: 0.5; }
+      100% { filter: brightness(1.6); opacity: 1; }
+    }
+
+    /* ===== SANTA DANCER (JOYFUL PARTY MOVES) ===== */
+    .santa-dancer-unit {
+      position: relative;
+      width: 125px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transform-origin: center bottom;
+      transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 10;
+      animation: var(--dance-style, santaMoveA) var(--dance-tempo, 0.65s) ease-in-out infinite alternate var(--dance-stagger, 0s);
+    }
+    .santa-dancer-unit:hover {
+      transform: scale(1.25) translateY(-14px) !important;
+      z-index: 99 !important;
+    }
+
+    /* 4 Distinct Fun Dancing Styles */
+    /* Style A: Side-to-Side Swing + Head Bob */
+    @keyframes santaMoveA {
+      0% { transform: rotate(-10deg) translateY(0) scaleX(1); }
+      50% { transform: rotate(0deg) translateY(-18px) scaleX(1.06); }
+      100% { transform: rotate(10deg) translateY(0) scaleX(0.96); }
+    }
+    /* Style B: High-Energy Jump & Kick */
+    @keyframes santaMoveB {
+      0% { transform: rotate(8deg) translateY(-16px) scaleY(1.08); }
+      50% { transform: rotate(-6deg) translateY(0) scaleY(0.94); }
+      100% { transform: rotate(-10deg) translateY(-20px) scaleY(1.08); }
+    }
+    /* Style C: Disco Wiggle & Hip Twist */
+    @keyframes santaMoveC {
+      0% { transform: translateY(0) rotate(-8deg) translateX(-6px); }
+      35% { transform: translateY(-20px) rotate(6deg) translateX(6px); }
+      70% { transform: translateY(-8px) rotate(-6deg) translateX(-3px); }
+      100% { transform: translateY(-22px) rotate(8deg) translateX(4px); }
+    }
+    /* Style D: Party Hop & Bounce */
+    @keyframes santaMoveD {
+      0% { transform: scale(0.96) rotate(-7deg); }
+      50% { transform: scale(1.12) rotate(0deg) translateY(-22px); }
+      100% { transform: scale(0.96) rotate(7deg); }
+    }
+
+    /* Floor Shadow that syncs with jump */
+    .dancer-shadow {
+      width: 72px;
+      height: 14px;
+      background: rgba(0,0,0,0.55);
+      border-radius: 50%;
+      filter: blur(4px);
+      margin-top: -6px;
+      animation: shadowPulse var(--dance-tempo, 0.65s) ease-in-out infinite alternate var(--dance-stagger, 0s);
+    }
+    @keyframes shadowPulse {
+      0% { transform: scale(1); opacity: 0.6; }
+      100% { transform: scale(0.65); opacity: 0.18; }
+    }
+
+    /* ===== SANTA HEAD (PROFILE PICTURE + 3D HAT + BEARD) ===== */
+    .santa-head-group {
+      position: relative;
+      width: 78px;
+      height: 78px;
+      z-index: 10;
+      animation: headJoy 0.65s ease-in-out infinite alternate var(--dance-stagger, 0s);
+    }
+    @keyframes headJoy {
+      0% { transform: rotate(-8deg) translateY(0); }
+      100% { transform: rotate(8deg) translateY(-4px); }
+    }
+
+    /* Santa Hat (Jolly Wiggle) */
+    .hat-svg {
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90px;
+      height: 52px;
+      z-index: 15;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4));
+      animation: hatBounce 0.75s ease-in-out infinite alternate var(--dance-stagger, 0s);
+      transform-origin: bottom center;
+    }
+    @keyframes hatBounce {
+      0% { transform: translateX(-50%) rotate(-8deg); }
+      100% { transform: translateX(-50%) rotate(10deg); }
+    }
+
+    /* Face Circle with Glow Ring */
+    .face-ring-container {
+      position: relative;
+      width: 74px;
+      height: 74px;
+      margin: 0 auto;
+      border-radius: 50%;
+      border: 3.5px solid #ffeaa7;
+      box-shadow:
+        0 0 0 2.5px #d63031,
+        0 0 20px rgba(255, 215, 0, 0.6),
+        0 6px 14px rgba(0,0,0,0.5);
+      overflow: hidden;
+      background: #ffeaa7;
+      z-index: 8;
+    }
+    .profile-photo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .profile-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      background: #ffeaa7;
+    }
+
+    /* Fluffy Santa Beard */
+    .beard-svg {
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 92px;
+      height: 48px;
+      z-index: 12;
+      pointer-events: none;
+      filter: drop-shadow(0 3px 3px rgba(0,0,0,0.3));
+      animation: beardSway 0.55s ease-in-out infinite alternate var(--dance-stagger, 0s);
+    }
+    @keyframes beardSway {
+      0% { transform: translateX(-50%) scaleX(0.94) rotate(-3deg); }
+      100% { transform: translateX(-50%) scaleX(1.06) rotate(3deg); }
+    }
+
+    /* ===== SANTA BODY (COSTUME, DANCING ARMS & LEGS) ===== */
+    .santa-body-group {
+      position: relative;
+      width: 104px;
+      height: 86px;
+      margin-top: -6px;
+      z-index: 5;
+    }
+
+    /* Dancing Arms (Left & Right Party Waves) */
+    .arm-wave {
+      position: absolute;
+      top: 8px;
+      width: 32px;
+      height: 46px;
+      transform-origin: top center;
+    }
+    .arm-wave.left {
+      left: 2px;
+      animation: armLeftDance 0.55s ease-in-out infinite alternate var(--dance-stagger, 0s);
+    }
+    .arm-wave.right {
+      right: 2px;
+      animation: armRightDance 0.55s ease-in-out infinite alternate var(--dance-stagger, 0s);
+    }
+    @keyframes armLeftDance {
+      0% { transform: rotate(-55deg) translateY(0); }
+      100% { transform: rotate(55deg) translateY(-12px); }
+    }
+    @keyframes armRightDance {
+      0% { transform: rotate(55deg) translateY(-12px); }
+      100% { transform: rotate(-55deg) translateY(0); }
+    }
+
+    /* Santa Suit Torso */
+    .santa-coat {
+      position: relative;
+      width: 66px;
+      height: 56px;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #ff3838 0%, #c0392b 100%);
+      border-radius: 20px 20px 14px 14px;
+      border: 3px solid #8e1c14;
+      box-shadow: inset 0 3px 6px rgba(255,255,255,0.45);
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 5px;
+    }
+    /* Fluffy collar */
+    .santa-coat::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 42px;
+      height: 11px;
+      background: #ffffff;
+      border-radius: 999px;
+      box-shadow: 0 2px 3px rgba(0,0,0,0.2);
+    }
+    /* Belt & Gold Buckle */
+    .santa-belt-bar {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      background: #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .belt-gold-buckle {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #ffd700;
+      background: #ffaa00;
+      border-radius: 4px;
+      box-shadow: 0 0 6px rgba(255,215,0,0.9);
+    }
+
+    /* Dancing Legs & Black Boots */
+    .legs-kick-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-top: -3px;
+      z-index: 4;
+    }
+    .dancer-boot-leg {
+      width: 17px;
+      height: 26px;
+      background: #c0392b;
+      border: 2px solid #8e1c14;
+      border-radius: 4px 4px 8px 8px;
+      position: relative;
+      transform-origin: top center;
+    }
+    .dancer-boot-leg::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: -4px;
+      right: -4px;
+      height: 13px;
+      background: #1a1a1a;
+      border-radius: 6px 6px 8px 8px;
+      border: 1.5px solid #000;
+    }
+    .dancer-boot-leg.left {
+      animation: kickStepLeft 0.5s ease-in-out infinite alternate var(--dance-stagger, 0s);
+    }
+    .dancer-boot-leg.right {
+      animation: kickStepRight 0.5s ease-in-out infinite alternate var(--dance-stagger, 0s);
+    }
+    @keyframes kickStepLeft {
+      0% { transform: rotate(-24deg) translateY(0); }
+      100% { transform: rotate(26deg) translateY(-6px); }
+    }
+    @keyframes kickStepRight {
+      0% { transform: rotate(26deg) translateY(-6px); }
+      100% { transform: rotate(-24deg) translateY(0); }
+    }
+
+    /* Name Tag */
+    .santa-name-badge {
+      margin-top: 6px;
+      background: rgba(10, 4, 25, 0.85);
+      border: 2px solid #ffd700;
+      border-radius: 999px;
+      padding: 3px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #fff;
+      text-align: center;
+      max-width: 130px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.6);
+      backdrop-filter: blur(5px);
+    }
+    .santa-dancer-unit:hover .santa-name-badge {
+      background: #ffd700;
+      color: #000;
+      font-weight: 900;
+      box-shadow: 0 0 16px #ffd700;
+    }
+
+    /* Speech Bubble on Hover / Cheer */
+    .party-speech-bubble {
+      position: absolute;
+      top: -48px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: #ffffff;
+      color: #000;
+      font-family: 'Chewy', cursive;
+      font-size: 0.95rem;
+      padding: 5px 14px;
+      border-radius: 14px;
+      border: 2.5px solid #000;
+      box-shadow: 3px 3px 0 rgba(0,0,0,0.4);
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 50;
+      transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .party-speech-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 5px solid transparent;
+      border-top-color: #000;
+    }
+    .santa-dancer-unit:hover .party-speech-bubble,
+    .santa-dancer-unit.shout .party-speech-bubble {
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Firework & Spark Effect */
+    .fx-firework {
+      position: fixed;
+      pointer-events: none;
+      z-index: 999;
+      animation: fxFly 0.85s ease-out forwards;
+    }
+    @keyframes fxFly {
+      0% { transform: scale(0) rotate(0deg); opacity: 1; }
+      100% { transform: scale(1.8) translateY(-50px) rotate(45deg); opacity: 0; }
+    }
+
+    /* Loading Screen */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: #090117;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transition: opacity 0.7s;
+    }
+    #loading-screen.fade-out { opacity: 0; pointer-events: none; }
+    .loader-santas {
+      font-size: 4rem;
+      animation: santasHop 0.5s ease-in-out infinite alternate;
+    }
+    @keyframes santasHop {
+      0% { transform: translateY(0) scale(1); }
+      100% { transform: translateY(-24px) scale(1.15) rotate(5deg); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loading-screen">
+  <div class="loader-santas">🎅🕺🎄💃🎅</div>
+  <div style="font-family:'Chewy',cursive;font-size:2rem;color:#ffd700;text-shadow:2px 2px 0 #c0392b;">
+    กำลังเปิดประตูงานเลี้ยงคริสมาสต์...
+  </div>
+  <div style="color:rgba(255,255,255,0.7);font-size:1rem;">Christmas Dance Party 2026 ❄️</div>
+</div>
+
+<!-- BACKGROUND & LIGHTS -->
+<div class="party-hall-bg"></div>
+
+<!-- ROOF GARLAND -->
+<div class="roof-garland" id="roofGarland"></div>
+
+<!-- DISCO BALL -->
+<div class="disco-ball-wrap">
+  <div class="disco-chain"></div>
+  <div class="disco-ball"></div>
+</div>
+
+<!-- LASER BEAMS -->
+<div class="laser-beam laser-1"></div>
+<div class="laser-beam laser-2"></div>
+<div class="laser-beam laser-3"></div>
+
+<!-- SPOTLIGHTS -->
+<div class="party-spotlight" style="left:12%;background:#ff0055;"></div>
+<div class="party-spotlight" style="left:48%;background:#ffd700;animation-delay:2s;"></div>
+<div class="party-spotlight" style="left:82%;background:#00ffaa;animation-delay:4s;"></div>
+
+<!-- SNOW & CONFETTI -->
+<div class="fx-layer" id="fxLayer"></div>
+
+<!-- MAIN STAGE -->
+<div class="stage-wrapper">
+
+  <!-- BANNER -->
+  <div class="party-header">
+    <div class="party-title">🎄 CHRISTMAS DANCE PARTY! 🎅</div>
+    <div class="party-subtitle">✨ ฟลอร์เต้นรำสุดมันส์ ซานต้าปาร์ตี้ส่งความสุขส่งท้ายปี ✨</div>
+  </div>
+
+  <!-- PARTY CONTROLS -->
+  <div class="party-controls">
+    <div class="guest-counter-pill">
+      🎅 ซานต้าในงาน: <span class="count" id="guestCount">0</span> ท่าน
+    </div>
+    <div class="search-input-wrap">
+      <input type="text" id="searchInput" class="search-input-field" placeholder="🔍 ค้นหาซานต้า..." />
+    </div>
+    <button id="tempoBtn" class="party-btn btn-hyper">
+      ⚡ เร่งจังหวะเพลง (Hyper Beat!)
+    </button>
+    <button id="cheerBtn" class="party-btn btn-cheer">
+      🎉 ส่งเสียงเฮ! (Party Cheer!)
+    </button>
+  </div>
+
+  <!-- DISCO STAGE HALL -->
+  <div class="disco-stage-hall" id="danceStage">
+    <!-- Santa Dancers rendered here -->
+  </div>
+
+</div>
+
+<script>
+// ===== CONFIG =====
+const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbzu0kdKlmiVO9i2x49yG83CQvDdTo7fk65jAVCtsGf4IwY203jmJpkCYXxaXvHqdFOA/exec';
+const LOCAL_API_URL = '/api/sheets/userdata';
+
+const danceMoveStyles = ['santaMoveA', 'santaMoveB', 'santaMoveC', 'santaMoveD'];
+const partyCheers = [
+  'HO HO HO! 🎅', 'เต้นกระจาย! 🕺', 'Merry Xmas! 🎄',
+  'ปีใหม่นี้รวยๆ! 💰', 'ขอเสียงหน่อย! 🥳', 'แจกของขวัญ! 🎁',
+  'สายย่อตัวจริง! ⚡', 'กินเค้กกัน! 🎂', 'แฮปปี้ปาร์ตี้! 🍾'
+];
+
+let allUsers = [];
+let isHyperBeat = false;
+
+// ===== ROOF LIGHTS =====
+const garlandEl = document.getElementById('roofGarland');
+const bulbPalette = ['#ff3838','#2ecc71','#3498db','#f1c40f','#9b59b6','#e67e22','#1abc9c'];
+for (let i = 0; i < 34; i++) {
+  const bulb = document.createElement('div');
+  bulb.className = 'garland-bulb';
+  const c = bulbPalette[i % bulbPalette.length];
+  bulb.style.cssText = `background:${c};color:${c};animation-delay:${(i * 0.1).toFixed(2)}s;`;
+  garlandEl.appendChild(bulb);
+}
+
+// ===== PARTICLES (SNOW & CONFETTI) =====
+const fxLayer = document.getElementById('fxLayer');
+for (let i = 0; i < 50; i++) {
+  const snow = document.createElement('div');
+  snow.className = 'falling-snow';
+  snow.textContent = ['❄','❅','❆','*'][Math.floor(Math.random() * 4)];
+  snow.style.cssText = `
+    left:${Math.random() * 100}%;
+    font-size:${10 + Math.random() * 16}px;
+    --sd:${5 + Math.random() * 7}s;
+    --delay:-${Math.random() * 8}s;
+  `;
+  fxLayer.appendChild(snow);
+}
+
+for (let i = 0; i < 45; i++) {
+  const conf = document.createElement('div');
+  conf.className = 'falling-confetti';
+  conf.style.cssText = `
+    left:${Math.random() * 100}%;
+    background:${bulbPalette[Math.floor(Math.random() * bulbPalette.length)]};
+    --cd:${4.5 + Math.random() * 5}s;
+    --cdelay:-${Math.random() * 7}s;
+  `;
+  fxLayer.appendChild(conf);
+}
+
+// ===== MUSIC NOTES =====
+const noteIcons = ['♪', '♫', '♬', '♩', '🎶'];
+for (let i = 0; i < 14; i++) {
+  const note = document.createElement('div');
+  note.className = 'party-note';
+  note.textContent = noteIcons[i % noteIcons.length];
+  note.style.cssText = `
+    left:${6 + Math.random() * 88}%;
+    color:${bulbPalette[i % bulbPalette.length]};
+    --nd:${5 + Math.random() * 5}s;
+    --ndelay:-${Math.random() * 7}s;
+  `;
+  document.body.appendChild(note);
+}
+
+// ===== RENDER SANTA DANCERS =====
+function renderSantas(users) {
+  const stage = document.getElementById('danceStage');
+  stage.innerHTML = '';
+
+  if (users.length === 0) {
+    stage.innerHTML = `
+      <div style="font-family:'Chewy',cursive;font-size:1.8rem;color:rgba(255,255,255,0.7);text-align:center;padding:70px 0;">
+        😢 ไม่พบซานต้าที่คุณค้นหา
+      </div>
+    `;
+    return;
+  }
+
+  // Santa Hat & Beard SVG
+  const hatSvg = `
+    <svg class="hat-svg" viewBox="0 0 100 65" fill="none">
+      <path d="M18 50 C25 22 55 12 76 22 C84 26 88 34 82 50 Z" fill="#e74c3c"/>
+      <path d="M72 20 C82 14 94 24 90 35 C86 42 78 40 76 34" fill="#c0392b"/>
+      <circle cx="92" cy="36" r="8.5" fill="#ffffff" stroke="#e0e0e0" stroke-width="1.5"/>
+      <rect x="12" y="44" width="76" height="15" rx="7.5" fill="#ffffff" stroke="#f0f0f0" stroke-width="1"/>
+    </svg>
+  `;
+
+  const beardSvg = `
+    <svg class="beard-svg" viewBox="0 0 100 55" fill="none">
+      <!-- Mustache -->
+      <path d="M50 16 C42 8 28 8 22 18 C30 22 42 22 50 25 C58 22 70 22 78 18 C72 8 58 8 50 16 Z" fill="#ffffff" stroke="#e0e0e0" stroke-width="1.5"/>
+      <circle cx="50" cy="14" r="5" fill="#ff7675"/>
+      <!-- Fluffy Beard -->
+      <path d="M22 20 C14 30 18 45 32 50 C40 54 60 54 68 50 C82 45 86 30 78 20 C72 26 62 28 50 28 C38 28 28 26 22 20 Z" fill="#fcfcfc" stroke="#e8e8e8" stroke-width="1.5"/>
+    </svg>
+  `;
+
+  users.forEach((user, i) => {
+    const moveStyle = danceMoveStyles[i % danceMoveStyles.length];
+    const tempo = isHyperBeat ? '0.35s' : `${(0.52 + (i % 5) * 0.08).toFixed(2)}s`;
+    const stagger = `-${((i * 0.16) % 1.2).toFixed(2)}s`;
+    const cheer = partyCheers[i % partyCheers.length];
+
+    const dancer = document.createElement('div');
+    dancer.className = 'santa-dancer-unit';
+    dancer.style.cssText = `
+      --dance-style: ${moveStyle};
+      --dance-tempo: ${tempo};
+      --dance-stagger: ${stagger};
+    `;
+
+    dancer.innerHTML = `
+      <div class="party-speech-bubble">${cheer}</div>
+
+      <!-- Santa Head with User Profile -->
+      <div class="santa-head-group">
+        ${hatSvg}
+        <div class="face-ring-container">
+          <img class="profile-photo" src="${user.pic}" alt="${user.name}"
+            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+          <div class="profile-fallback" style="display:none">🎅</div>
+        </div>
+        ${beardSvg}
+      </div>
+
+      <!-- Santa Costume with Arms, Belt & Coat -->
+      <div class="santa-body-group">
+        <!-- Left Arm Wave -->
+        <svg class="arm-wave left" viewBox="0 0 35 55" fill="none">
+          <path d="M28 8 C14 10 4 24 6 42" stroke="#e74c3c" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="6" cy="44" r="7" fill="#ffffff"/>
+        </svg>
+
+        <!-- Coat & Belt -->
+        <div class="santa-coat">
+          <div class="santa-belt-bar">
+            <div class="belt-gold-buckle"></div>
+          </div>
+        </div>
+
+        <!-- Right Arm Wave -->
+        <svg class="arm-wave right" viewBox="0 0 35 55" fill="none">
+          <path d="M7 8 C21 10 31 24 29 42" stroke="#e74c3c" stroke-width="11" stroke-linecap="round"/>
+          <circle cx="29" cy="44" r="7" fill="#ffffff"/>
+        </svg>
+
+        <!-- Dancing Legs & Boots -->
+        <div class="legs-kick-row">
+          <div class="dancer-boot-leg left"></div>
+          <div class="dancer-boot-leg right"></div>
+        </div>
+      </div>
+
+      <!-- Shadow that follows jump -->
+      <div class="dancer-shadow"></div>
+
+      <!-- Display Name Badge -->
+      <div class="santa-name-badge" title="${user.name}">
+        ${user.name}
+      </div>
+    `;
+
+    // Click on Santa -> Burst stars and jump higher
+    dancer.addEventListener('click', (e) => {
+      spawnFireworkBurst(e.clientX, e.clientY);
+      dancer.classList.add('shout');
+      dancer.style.transform = 'scale(1.45) translateY(-30px)';
+      setTimeout(() => {
+        dancer.style.transform = '';
+        dancer.classList.remove('shout');
+      }, 700);
+    });
+
+    stage.appendChild(dancer);
+  });
+}
+
+// ===== FIREWORK BURST =====
+const fxIcons = ['🎉','⭐','✨','🎅','🎄','💥','🎈','🌟'];
+function spawnFireworkBurst(x, y) {
+  for (let i = 0; i < 6; i++) {
+    const fx = document.createElement('div');
+    fx.className = 'fx-firework';
+    fx.textContent = fxIcons[Math.floor(Math.random() * fxIcons.length)];
+    fx.style.left = `${x + (Math.random() * 80 - 40)}px`;
+    fx.style.top = `${y + (Math.random() * 80 - 40)}px`;
+    fx.style.fontSize = `${1.5 + Math.random()}rem`;
+    document.body.appendChild(fx);
+    setTimeout(() => fx.remove(), 850);
+  }
+}
+
+// ===== BUTTON: HYPER BEAT =====
+document.getElementById('tempoBtn').addEventListener('click', function () {
+  isHyperBeat = !isHyperBeat;
+  this.textContent = isHyperBeat ? '🐢 จังหวะชิลล์ (Chill Tempo)' : '⚡ เร่งจังหวะเพลง (Hyper Beat!)';
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const filtered = q ? allUsers.filter(u => u.name.toLowerCase().includes(q)) : allUsers;
+  renderSantas(filtered);
+});
+
+// ===== BUTTON: PARTY CHEER (EVERYONE SHOUTS!) =====
+document.getElementById('cheerBtn').addEventListener('click', function () {
+  const santas = document.querySelectorAll('.santa-dancer-unit');
+  santas.forEach(s => s.classList.add('shout'));
+  // Center burst
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  for (let i = 0; i < 8; i++) {
+    spawnFireworkBurst(cx + (Math.random() * 300 - 150), cy + (Math.random() * 200 - 100));
+  }
+  setTimeout(() => {
+    santas.forEach(s => s.classList.remove('shout'));
+  }, 2000);
+});
+
+// ===== SEARCH =====
+document.getElementById('searchInput').addEventListener('input', function () {
+  const q = this.value.toLowerCase().trim();
+  const filtered = q ? allUsers.filter(u => u.name.toLowerCase().includes(q)) : allUsers;
+  renderSantas(filtered);
+});
+
+// ===== LOAD DATA =====
+async function loadData() {
+  if (typeof google !== 'undefined' && google.script && google.script.run) {
+    google.script.run
+      .withSuccessHandler(function (json) {
+        if (json && json.ok) {
+          allUsers = json.users;
+          document.getElementById('guestCount').textContent = allUsers.length;
+          renderSantas(allUsers);
+        }
+      })
+      .getPartyGuests();
+    return;
+  }
+
+  const endpoints = [GAS_EXEC_URL, LOCAL_API_URL];
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) continue;
+      const json = await res.json();
+      if (json && json.ok) {
+        allUsers = json.users;
+        document.getElementById('guestCount').textContent = allUsers.length;
+        renderSantas(allUsers);
+        return;
+      }
+    } catch (e) {
+      console.warn('API error:', e.message);
+    }
+  }
+}
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const ls = document.getElementById('loading-screen');
+    ls.classList.add('fade-out');
+    setTimeout(() => ls.remove(), 700);
+  }, 1700);
+  loadData();
+});
+</script>
+</body>
+</html>
