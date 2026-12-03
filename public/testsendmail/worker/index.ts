@@ -77,8 +77,12 @@ async function handleSendEmail(request: Request, env: WorkerEnv): Promise<Respon
     body.config?.senderEmail?.trim() || env.DEFAULT_FROM_EMAIL || "";
 
   if (provider === "apps_script") {
+    const saved = env.DB ? await getSavedEmailSettings(env.DB) : null;
     const webhookUrl =
-      body.config?.appsScriptUrl?.trim() || env.GAS_WEBHOOK_URL || "";
+      body.config?.appsScriptUrl?.trim() ||
+      saved?.appsScriptUrl ||
+      env.GAS_WEBHOOK_URL ||
+      "";
     if (!webhookUrl || !webhookUrl.startsWith("https://script.google.com/")) {
       return jsonResponse(
         {
@@ -141,7 +145,12 @@ async function handleSendEmail(request: Request, env: WorkerEnv): Promise<Respon
   }
 
   if (provider === "brevo") {
-    const apiKey = body.config?.apiKey?.trim() || env.BREVO_API_KEY || "";
+    const saved = env.DB ? await getSavedEmailSettings(env.DB) : null;
+    const apiKey =
+      body.config?.apiKey?.trim() ||
+      (saved?.provider === "brevo" ? saved.apiKey : "") ||
+      env.BREVO_API_KEY ||
+      "";
     if (!apiKey) {
       return jsonResponse({ ok: false, error: "กรุณาระบุ Brevo API Key" }, 400);
     }
@@ -185,7 +194,12 @@ async function handleSendEmail(request: Request, env: WorkerEnv): Promise<Respon
   }
 
   if (provider === "resend") {
-    const apiKey = body.config?.apiKey?.trim() || env.RESEND_API_KEY || "";
+    const saved = env.DB ? await getSavedEmailSettings(env.DB) : null;
+    const apiKey =
+      body.config?.apiKey?.trim() ||
+      (saved?.provider === "resend" ? saved.apiKey : "") ||
+      env.RESEND_API_KEY ||
+      "";
     if (!apiKey) {
       return jsonResponse({ ok: false, error: "กรุณาระบุ Resend API Key" }, 400);
     }
@@ -229,8 +243,12 @@ async function handleAppsScriptProxyGet(
   url: URL,
   env: WorkerEnv
 ): Promise<Response> {
+  const saved = env.DB ? await getSavedEmailSettings(env.DB) : null;
   const webhookUrl =
-    url.searchParams.get("webhookUrl")?.trim() || env.GAS_WEBHOOK_URL || "";
+    url.searchParams.get("webhookUrl")?.trim() ||
+    saved?.appsScriptUrl ||
+    env.GAS_WEBHOOK_URL ||
+    "";
   const action = url.searchParams.get("action") || "ping";
   if (!webhookUrl || !webhookUrl.startsWith("https://script.google.com/")) {
     return jsonResponse(
@@ -322,7 +340,115 @@ async function ensureTelemetryTable(db: D1Database): Promise<void> {
     )
     .run();
 
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS email_settings (id INTEGER PRIMARY KEY CHECK (id = 1), provider TEXT NOT NULL DEFAULT 'apps_script', apps_script_url TEXT NOT NULL DEFAULT '', api_key TEXT NOT NULL DEFAULT '', sender_email TEXT NOT NULL DEFAULT '', sender_name TEXT NOT NULL DEFAULT 'IT Security Awareness', base_url TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')"
+    )
+    .run();
+
+  await db
+    .prepare(
+      "ALTER TABLE email_settings ADD COLUMN api_key TEXT NOT NULL DEFAULT ''"
+    )
+    .run()
+    .catch(() => null);
+
   schemaInitialized = true;
+}
+
+interface StoredEmailSettings {
+  provider: ProviderType;
+  appsScriptUrl: string;
+  apiKey?: string;
+  senderEmail: string;
+  senderName: string;
+  baseUrl: string;
+  updatedAt: string;
+}
+
+async function getSavedEmailSettings(
+  db: D1Database
+): Promise<StoredEmailSettings | null> {
+  try {
+    await ensureTelemetryTable(db);
+    const { results } = await db
+      .prepare(
+        "SELECT provider, apps_script_url, api_key, sender_email, sender_name, base_url, updated_at FROM email_settings WHERE id = 1 LIMIT 1"
+      )
+      .all<{
+        provider: string;
+        apps_script_url: string;
+        api_key: string;
+        sender_email: string;
+        sender_name: string;
+        base_url: string;
+        updated_at: string;
+      }>();
+    const row = results?.[0];
+    if (!row) return null;
+    const provider: ProviderType =
+      row.provider === "brevo" || row.provider === "resend"
+        ? row.provider
+        : "apps_script";
+    return {
+      provider,
+      appsScriptUrl: row.apps_script_url || "",
+      apiKey: row.api_key || "",
+      senderEmail: row.sender_email || "",
+      senderName: row.sender_name || "IT Security Awareness",
+      baseUrl: row.base_url || "",
+      updatedAt: row.updated_at || "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+function toPublicEmailSettings(s: StoredEmailSettings | null) {
+  if (!s) return null;
+  return {
+    provider: s.provider,
+    appsScriptUrl: s.appsScriptUrl,
+    hasSavedApiKey: Boolean(s.apiKey),
+    senderEmail: s.senderEmail,
+    senderName: s.senderName,
+    baseUrl: s.baseUrl,
+    updatedAt: s.updatedAt,
+  };
+}
+
+async function saveEmailSettingsToDb(
+  db: D1Database,
+  input: StoredEmailSettings
+): Promise<StoredEmailSettings> {
+  await ensureTelemetryTable(db);
+  const existing = await getSavedEmailSettings(db);
+  const nextApiKey =
+    input.apiKey !== undefined ? input.apiKey : existing?.apiKey ?? "";
+  await db
+    .prepare(
+      `INSERT INTO email_settings (id, provider, apps_script_url, api_key, sender_email, sender_name, base_url, updated_at)
+       VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         provider = excluded.provider,
+         apps_script_url = excluded.apps_script_url,
+         api_key = excluded.api_key,
+         sender_email = excluded.sender_email,
+         sender_name = excluded.sender_name,
+         base_url = excluded.base_url,
+         updated_at = excluded.updated_at`
+    )
+    .bind(
+      input.provider,
+      input.appsScriptUrl,
+      nextApiKey,
+      input.senderEmail,
+      input.senderName,
+      input.baseUrl,
+      input.updatedAt
+    )
+    .run();
+  return { ...input, apiKey: nextApiKey };
 }
 
 async function processExpiredUnopenedEmails(env: WorkerEnv): Promise<number> {
@@ -475,8 +601,10 @@ async function recordTelemetryEvent(
     }
   }
 
-  if (env.GAS_WEBHOOK_URL) {
-    await fetch(env.GAS_WEBHOOK_URL, {
+  const savedSettings = env.DB ? await getSavedEmailSettings(env.DB) : null;
+  const gasWebhookUrl = env.GAS_WEBHOOK_URL || savedSettings?.appsScriptUrl || "";
+  if (gasWebhookUrl) {
+    await fetch(gasWebhookUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({
@@ -599,14 +727,76 @@ const workerHandler = {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/health" && request.method === "GET") {
+      const saved = env.DB ? await getSavedEmailSettings(env.DB) : null;
       return jsonResponse({
         ok: true,
         hasTelemetryDb: Boolean(env.DB),
         hasServerDefaults: {
-          appsScript: Boolean(env.GAS_WEBHOOK_URL),
-          brevo: Boolean(env.BREVO_API_KEY),
-          resend: Boolean(env.RESEND_API_KEY),
+          appsScript: Boolean(env.GAS_WEBHOOK_URL || saved?.appsScriptUrl),
+          brevo: Boolean(
+            env.BREVO_API_KEY || (saved?.provider === "brevo" && saved?.apiKey)
+          ),
+          resend: Boolean(
+            env.RESEND_API_KEY || (saved?.provider === "resend" && saved?.apiKey)
+          ),
         },
+      });
+    }
+
+    if (url.pathname === "/api/email-settings" && request.method === "GET") {
+      if (!env.DB) {
+        return jsonResponse({ ok: true, settings: null, storage: "none" });
+      }
+      const settings = await getSavedEmailSettings(env.DB);
+      return jsonResponse({
+        ok: true,
+        settings: toPublicEmailSettings(settings),
+      });
+    }
+
+    if (url.pathname === "/api/email-settings" && request.method === "POST") {
+      if (!env.DB) {
+        return jsonResponse(
+          { ok: true, settings: null, storage: "none" },
+          200
+        );
+      }
+      const payload = (await request.json().catch(() => null)) as Partial<StoredEmailSettings> | null;
+      if (!payload) {
+        return jsonResponse({ ok: false, error: "Invalid JSON payload" }, 400);
+      }
+      const provider: ProviderType =
+        payload.provider === "brevo" || payload.provider === "resend"
+          ? payload.provider
+          : "apps_script";
+      const appsScriptUrl = String(payload.appsScriptUrl ?? "").trim();
+      if (
+        appsScriptUrl &&
+        !appsScriptUrl.startsWith("https://script.google.com/")
+      ) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: "Google Apps Script URL ต้องขึ้นต้นด้วย https://script.google.com/",
+          },
+          400
+        );
+      }
+      const saved = await saveEmailSettingsToDb(env.DB, {
+        provider,
+        appsScriptUrl,
+        apiKey:
+          typeof payload.apiKey === "string" ? payload.apiKey.trim() : undefined,
+        senderEmail: String(payload.senderEmail ?? "").trim(),
+        senderName:
+          String(payload.senderName ?? "").trim() || "IT Security Awareness",
+        baseUrl: String(payload.baseUrl ?? "").trim(),
+        updatedAt:
+          String(payload.updatedAt ?? "").trim() || new Date().toISOString(),
+      });
+      return jsonResponse({
+        ok: true,
+        settings: toPublicEmailSettings(saved),
       });
     }
 

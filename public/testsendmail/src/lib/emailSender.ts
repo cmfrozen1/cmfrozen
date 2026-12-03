@@ -14,6 +14,7 @@ export interface EmailDeliverySettings {
   senderEmail: string;
   senderName: string;
   baseUrl: string;
+  updatedAt?: string;
 }
 
 export interface EmailRecipientTarget {
@@ -213,13 +214,99 @@ export function loadEmailSettings(): EmailDeliverySettings {
   }
 }
 
-export function saveEmailSettings(settings: EmailDeliverySettings): void {
-  if (typeof window === "undefined") return;
+export function saveEmailSettings(settings: EmailDeliverySettings): EmailDeliverySettings {
+  const normalized: EmailDeliverySettings = {
+    ...settings,
+    appsScriptUrl: settings.appsScriptUrl.trim(),
+    apiKey: settings.apiKey.trim(),
+    senderEmail: settings.senderEmail.trim(),
+    senderName: settings.senderName.trim() || "IT Security Awareness",
+    baseUrl:
+      settings.baseUrl.trim() ||
+      (typeof window !== "undefined" ? window.location.origin : ""),
+    updatedAt: settings.updatedAt || new Date().toISOString(),
+  };
+  if (typeof window === "undefined") return normalized;
   try {
-    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(normalized));
   } catch {
     // Ignore storage quota errors
   }
+  return normalized;
+}
+
+export async function fetchRemoteEmailSettings(): Promise<Partial<EmailDeliverySettings> | null> {
+  try {
+    const res = await fetch("/api/email-settings", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      ok?: boolean;
+      settings?: Partial<EmailDeliverySettings> | null;
+    };
+    if (!data.ok || !data.settings) return null;
+    return data.settings;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveRemoteEmailSettings(
+  settings: EmailDeliverySettings
+): Promise<boolean> {
+  try {
+    const trimmedKey = settings.apiKey.trim();
+    const res = await fetch("/api/email-settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider: settings.provider,
+        appsScriptUrl: settings.appsScriptUrl.trim(),
+        ...(trimmedKey ? { apiKey: trimmedKey } : {}),
+        senderEmail: settings.senderEmail.trim(),
+        senderName: settings.senderName.trim() || "IT Security Awareness",
+        baseUrl: settings.baseUrl.trim(),
+        updatedAt: settings.updatedAt || new Date().toISOString(),
+      }),
+    });
+    if (!res.ok) return false;
+    const data = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+    return Boolean(data?.ok);
+  } catch {
+    return false;
+  }
+}
+
+export async function syncEmailSettings(): Promise<EmailDeliverySettings> {
+  const local = loadEmailSettings();
+  const remote = await fetchRemoteEmailSettings();
+  if (!remote) return local;
+
+  const localHasUrl = Boolean(local.appsScriptUrl.trim());
+  const remoteHasUrl = Boolean(remote.appsScriptUrl?.trim());
+  const remoteNewer = Boolean(
+    remote.updatedAt && (!local.updatedAt || remote.updatedAt >= local.updatedAt)
+  );
+
+  // Prefer remote D1 settings when local has no URL yet or remote is newer
+  if ((!localHasUrl && remoteHasUrl) || remoteNewer) {
+    const merged = saveEmailSettings({
+      ...local,
+      provider: remote.provider ?? local.provider,
+      appsScriptUrl: remote.appsScriptUrl ?? local.appsScriptUrl,
+      senderEmail: remote.senderEmail ?? local.senderEmail,
+      senderName: remote.senderName || local.senderName,
+      baseUrl: remote.baseUrl?.trim() || local.baseUrl,
+      updatedAt: remote.updatedAt || local.updatedAt,
+    });
+    return merged;
+  }
+
+  // If local already has an Apps Script URL and remote is empty, backfill D1 quietly
+  if (localHasUrl && !remoteHasUrl) {
+    void saveRemoteEmailSettings(local);
+  }
+
+  return local;
 }
 
 export interface ServerEmailDefaults {

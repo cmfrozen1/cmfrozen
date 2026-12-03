@@ -14,6 +14,7 @@ import {
   isEmailSettingsConfigured,
   pingAppsScript,
   saveEmailSettings,
+  saveRemoteEmailSettings,
   sendRealEmail,
   sendTrackingBeacon,
 } from "@/lib/emailSender";
@@ -40,10 +41,38 @@ export function EmailSettingsModal({
   onSaved,
 }: EmailSettingsModalProps) {
   const [draft, setDraft] = useState<EmailDeliverySettings>(settings);
+  const [dirty, setDirty] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [showScriptCode, setShowScriptCode] = useState(false);
 
+  const effectiveDraft = dirty ? draft : settings;
+
+  const updateDraft = (patch: Partial<EmailDeliverySettings>) => {
+    setDirty(true);
+    setDraft((prev) => ({ ...(dirty ? prev : settings), ...patch }));
+  };
+
   if (!open) return null;
+
+  const persistSettings = async (source: EmailDeliverySettings) => {
+    const cleaned = saveEmailSettings({
+      ...source,
+      appsScriptUrl: source.appsScriptUrl.trim(),
+      apiKey: source.apiKey.trim(),
+      senderEmail: source.senderEmail.trim(),
+      senderName: source.senderName.trim() || "IT Security Awareness",
+      baseUrl:
+        source.baseUrl.trim() ||
+        (typeof window !== "undefined" ? window.location.origin : ""),
+      updatedAt: new Date().toISOString(),
+    });
+    const remoteSaved = await saveRemoteEmailSettings(cleaned);
+    onSaved(cleaned);
+    setDraft(cleaned);
+    setDirty(false);
+    return { cleaned, remoteSaved };
+  };
 
   const handleCopyCode = async () => {
     try {
@@ -56,8 +85,8 @@ export function EmailSettingsModal({
   };
 
   const handleTestConnection = async () => {
-    if (draft.provider !== "apps_script") {
-      if (!draft.apiKey.trim()) {
+    if (effectiveDraft.provider !== "apps_script") {
+      if (!effectiveDraft.apiKey.trim()) {
         await showWarningAlert(
           "กรุณากรอก API Key",
           "ต้องระบุ API Key ก่อนทดสอบหรือบันทึกการตั้งค่า"
@@ -70,11 +99,12 @@ export function EmailSettingsModal({
 
     setTesting(true);
     try {
-      const res = await pingAppsScript(draft.appsScriptUrl);
+      const res = await pingAppsScript(effectiveDraft.appsScriptUrl);
       if (res.ok) {
+        await persistSettings(effectiveDraft);
         await showSuccessAlert(
-          "เชื่อมต่อ Google Apps Script สำเร็จ",
-          `พร้อมส่งอีเมลฟรีผ่าน Gmail/Workspace แล้ว (โควตาคงเหลือวันนี้: <strong>${res.remainingQuota ?? "-"}</strong> ฉบับ)`
+          "เชื่อมต่อและบันทึก URL สำเร็จ",
+          `บันทึกลิงก์ Web App ไว้ในระบบเรียบร้อยแล้ว พร้อมส่งอีเมลฟรีผ่าน Gmail/Workspace (โควตาคงเหลือวันนี้: <strong>${res.remainingQuota ?? "-"}</strong> ฉบับ)`
         );
       } else {
         await showWarningAlert(
@@ -92,22 +122,34 @@ export function EmailSettingsModal({
     }
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned: EmailDeliverySettings = {
-      ...draft,
-      appsScriptUrl: draft.appsScriptUrl.trim(),
-      apiKey: draft.apiKey.trim(),
-      senderEmail: draft.senderEmail.trim(),
-      senderName: draft.senderName.trim() || "IT Security Awareness",
-      baseUrl:
-        draft.baseUrl.trim() ||
-        (typeof window !== "undefined" ? window.location.origin : ""),
-    };
-    saveEmailSettings(cleaned);
-    onSaved(cleaned);
-    showToast("บันทึกการตั้งค่าช่องทางส่งอีเมลแล้ว", "success");
-    onClose();
+    const trimmedUrl = effectiveDraft.appsScriptUrl.trim();
+    if (
+      effectiveDraft.provider === "apps_script" &&
+      trimmedUrl &&
+      !trimmedUrl.startsWith("https://script.google.com/")
+    ) {
+      await showWarningAlert(
+        "รูปแบบลิงก์ไม่ถูกต้อง",
+        "Google Apps Script Web App URL ต้องขึ้นต้นด้วย https://script.google.com/ และลงท้ายด้วย /exec"
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const { remoteSaved } = await persistSettings(effectiveDraft);
+      showToast(
+        remoteSaved
+          ? "บันทึกการตั้งค่าลงเบราว์เซอร์และระบบ Cloud เรียบร้อยแล้ว"
+          : "บันทึกการตั้งค่าลงเบราว์เซอร์เรียบร้อยแล้ว",
+        "success"
+      );
+      onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   const providerTabs: { id: EmailProviderType; title: string; badge: string }[] =
@@ -152,16 +194,16 @@ export function EmailSettingsModal({
           </button>
         </div>
 
-        <form onSubmit={handleSave} className="p-6 space-y-5">
+        <form onSubmit={(e) => void handleSave(e)} noValidate className="p-6 space-y-5">
           {/* Provider Selector */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {providerTabs.map((tab) => {
-              const active = draft.provider === tab.id;
+              const active = effectiveDraft.provider === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setDraft((p) => ({ ...p, provider: tab.id }))}
+                  onClick={() => updateDraft({ provider: tab.id })}
                   className={`rounded-xl border p-3 text-left transition-colors cursor-pointer ${
                     active
                       ? "border-sky-600 bg-sky-50"
@@ -177,7 +219,7 @@ export function EmailSettingsModal({
             })}
           </div>
 
-          {draft.provider === "apps_script" && (
+          {effectiveDraft.provider === "apps_script" && (
             <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3 text-xs text-slate-700">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-bold text-sky-900">
@@ -232,50 +274,74 @@ export function EmailSettingsModal({
               )}
 
               <div>
-                <label className="block font-semibold text-slate-800 mb-1">
-                  Google Apps Script Web App URL *
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label className="font-semibold text-slate-800">
+                    Google Apps Script Web App URL *
+                  </label>
+                  {effectiveDraft.appsScriptUrl.trim().startsWith("https://script.google.com/") && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                      <i className="fa-solid fa-circle-check"></i>
+                      {effectiveDraft.appsScriptUrl.trim() === settings.appsScriptUrl.trim()
+                        ? "บันทึกไว้ในระบบแล้ว"
+                        : "พร้อมบันทึก"}
+                    </span>
+                  )}
+                </div>
                 <div className="flex gap-2">
                   <input
                     type="url"
-                    value={draft.appsScriptUrl}
+                    value={effectiveDraft.appsScriptUrl}
                     onChange={(e) =>
-                      setDraft((p) => ({ ...p, appsScriptUrl: e.target.value }))
+                      updateDraft({ appsScriptUrl: e.target.value })
                     }
+                    onBlur={(e) => {
+                      const trimmed = e.target.value.trim();
+                      if (trimmed !== effectiveDraft.appsScriptUrl) {
+                        updateDraft({ appsScriptUrl: trimmed });
+                      }
+                    }}
                     placeholder="https://script.google.com/macros/s/.../exec"
                     className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono"
                   />
+                  {effectiveDraft.appsScriptUrl.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => updateDraft({ appsScriptUrl: "" })}
+                      title="ล้างลิงก์"
+                      className="rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-50 hover:text-rose-600 cursor-pointer"
+                    >
+                      ล้าง
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={testing}
                     onClick={() => void handleTestConnection()}
                     className="rounded-xl border border-sky-300 bg-white px-3 py-2 text-xs font-semibold text-sky-700 hover:bg-sky-50 cursor-pointer disabled:opacity-50"
                   >
-                    {testing ? "กำลังตรวจ..." : "ทดสอบ URL"}
+                    {testing ? "กำลังตรวจ..." : "ทดสอบและบันทึก"}
                   </button>
                 </div>
               </div>
             </div>
           )}
 
-          {draft.provider !== "apps_script" && (
+          {effectiveDraft.provider !== "apps_script" && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3 text-xs">
               <p className="text-slate-600">
-                {draft.provider === "brevo"
+                {effectiveDraft.provider === "brevo"
                   ? "Brevo Free Plan ส่งได้ 300 ฉบับ/วัน โดยไม่ต้องผูกบัตรเครดิต (ต้องใช้หลัง deploy บน Cloudflare Worker)"
                   : "Resend Free Plan ส่งได้ 3,000 ฉบับ/เดือน (ทดสอบส่งเข้าอีเมลตัวเองได้ทันทีด้วย onboarding@resend.dev หรือยืนยันโดเมนเพื่อส่งให้พนักงาน)"}
               </p>
               <div>
                 <label className="block font-semibold text-slate-800 mb-1">
-                  {draft.provider === "brevo" ? "Brevo API Key *" : "Resend API Key *"}
+                  {effectiveDraft.provider === "brevo" ? "Brevo API Key *" : "Resend API Key *"}
                 </label>
                 <input
                   type="password"
-                  value={draft.apiKey}
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, apiKey: e.target.value }))
-                  }
-                  placeholder={draft.provider === "brevo" ? "xkeysib-..." : "re_..."}
+                  value={effectiveDraft.apiKey}
+                  onChange={(e) => updateDraft({ apiKey: e.target.value })}
+                  placeholder={effectiveDraft.provider === "brevo" ? "xkeysib-..." : "re_..."}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono"
                 />
               </div>
@@ -289,10 +355,8 @@ export function EmailSettingsModal({
               </label>
               <input
                 type="text"
-                value={draft.senderName}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, senderName: e.target.value }))
-                }
+                value={effectiveDraft.senderName}
+                onChange={(e) => updateDraft({ senderName: e.target.value })}
                 placeholder="IT Security Awareness"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
@@ -303,10 +367,8 @@ export function EmailSettingsModal({
               </label>
               <input
                 type="email"
-                value={draft.senderEmail}
-                onChange={(e) =>
-                  setDraft((p) => ({ ...p, senderEmail: e.target.value }))
-                }
+                value={effectiveDraft.senderEmail}
+                onChange={(e) => updateDraft({ senderEmail: e.target.value })}
                 placeholder="security@cmfrozen.com"
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"
               />
@@ -319,28 +381,28 @@ export function EmailSettingsModal({
             </label>
             <input
               type="url"
-              value={draft.baseUrl}
-              onChange={(e) =>
-                setDraft((p) => ({ ...p, baseUrl: e.target.value }))
-              }
+              value={effectiveDraft.baseUrl}
+              onChange={(e) => updateDraft({ baseUrl: e.target.value })}
               placeholder="https://phishguard-sim-th.testsendmail.workers.dev"
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="sticky bottom-0 -mx-6 -mb-6 flex justify-end gap-2 border-t border-slate-100 bg-white px-6 py-4 rounded-b-2xl">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              disabled={saving}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer disabled:opacity-50"
             >
               ยกเลิก
             </button>
             <button
               type="submit"
-              className="rounded-xl bg-sky-600 px-5 py-2 text-xs font-semibold text-white hover:bg-sky-700 cursor-pointer"
+              disabled={saving}
+              className="rounded-xl bg-sky-600 px-5 py-2 text-xs font-semibold text-white hover:bg-sky-700 cursor-pointer disabled:opacity-50"
             >
-              บันทึกการตั้งค่า
+              {saving ? "กำลังบันทึก..." : "บันทึกการตั้งค่า"}
             </button>
           </div>
         </form>

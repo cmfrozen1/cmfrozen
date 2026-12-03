@@ -17,7 +17,7 @@ import {
   fetchTrackedEvents,
   fetchUnopenedLogs,
   fetchWorkerEvents,
-  loadEmailSettings,
+  syncEmailSettings,
 } from "@/lib/emailSender";
 import {
   ALL_DEPARTMENTS,
@@ -226,7 +226,7 @@ export default function DashboardPage() {
   };
 
   const handleSyncExternalEvents = async () => {
-    const settings = loadEmailSettings();
+    const settings = await syncEmailSettings();
     const campaignScope =
       selectedCampaignId !== "all" ? selectedCampaignId : undefined;
 

@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhishGuard TH — Presentation Deck (Canva Style)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --font-sans: "Noto Sans Thai", "Inter", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", monospace;
+      --bg-stage: #090d16;
+      --navy: #0b1222;
+      --slate-900: #0f172a;
+      --slate-800: #1e293b;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --sky: #0ea5e9;
+      --cyan: #06b6d4;
+      --indigo: #6366f1;
+      --violet: #8b5cf6;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-stage);
+      font-family: var(--font-sans);
+      color: #0f172a;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Presenter Viewport */
+    .presenter-app {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.12), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.12), transparent 40%),
+        #070b14;
+    }
+
+    .stage-wrapper {
+      position: relative;
+      width: 1280px;
+      height: 720px;
+      transform-origin: center center;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow:
+        0 30px 90px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(255, 255, 255, 0.1);
+      background: #ffffff;
+    }
+
+    /* Individual Slides */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      padding: 48px 56px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.28s ease;
+    }
+
+    .slide.active {
+      display: flex;
+      opacity: 1;
+      animation: slideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.992);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Themes */
+    .theme-dark {
+      background:
+        radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.24), transparent 36%),
+        radial-gradient(circle at 12% 88%, rgba(99, 102, 241, 0.22), transparent 40%),
+        linear-gradient(135deg, #070d1b 0%, #0f172a 55%, #111c36 100%);
+      color: #f8fafc;
+    }
+
+    .theme-light {
+      background:
+        radial-gradient(circle at 95% 5%, rgba(14, 165, 233, 0.08), transparent 34%),
+        radial-gradient(circle at 5% 95%, rgba(99, 102, 241, 0.07), transparent 34%),
+        #f8fafc;
+      color: #0f172a;
+    }
+
+    .theme-cream {
+      background:
+        radial-gradient(circle at 90% 15%, rgba(16, 185, 129, 0.09), transparent 35%),
+        radial-gradient(circle at 10% 85%, rgba(14, 165, 233, 0.08), transparent 35%),
+        #ffffff;
+      color: #0f172a;
+    }
+
+    /* Decorative Canva Blobs & Grid */
+    .bg-grid-dark {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      pointer-events: none;
+    }
+
+    .bg-dots-light {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(15, 23, 42, 0.06) 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+      pointer-events: none;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(50px);
+      pointer-events: none;
+    }
+
+    /* Slide Header & Footer */
+    .slide-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow-light {
+      background: rgba(14, 165, 233, 0.12);
+      color: #0284c7;
+      border: 1px solid rgba(14, 165, 233, 0.22);
+    }
+
+    .eyebrow-dark {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .slide-page-badge {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0.65;
+    }
+
+    .slide-body {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide-footer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      margin-top: 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 12.5px;
+      opacity: 0.72;
+    }
+
+    .theme-dark .slide-footer {
+      border-top-color: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Typography */
+    h1.hero-title {
+      font-size: 56px;
+      line-height: 1.12;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    h2.slide-title {
+      font-size: 34px;
+      line-height: 1.22;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      margin-bottom: 8px;
+    }
+
+    p.slide-sub {
+      font-size: 16.5px;
+      line-height: 1.5;
+      color: var(--slate-600);
+      max-width: 820px;
+    }
+
+    .theme-dark p.slide-sub {
+      color: #cbd5e1;
+    }
+
+    .gradient-text {
+      background: linear-gradient(95deg, #38bdf8 0%, #818cf8 55%, #34d399 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gradient-text-dark {
+      background: linear-gradient(95deg, #0284c7 0%, #4f46e5 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Cards & Bento Components */
+    .card-white {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.045);
+    }
+
+    .card-soft {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+    }
+
+    .card-glass {
+      background: rgba(255, 255, 255, 0.065);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Floating Controls Bar */
+    .controls-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(16px);
+      color: #f8fafc;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.2s ease;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(56, 189, 248, 0.22);
+      color: #ffffff;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ctrl-btn.primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #ffffff;
+    }
+
+    .ctrl-divider {
+      width: 1px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.16);
+      margin: 0 2px;
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 0 8px;
+      color: #cbd5e1;
+      min-width: 66px;
+      text-align: center;
+    }
+
+    /* Progress Bar on Stage */
+    .stage-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #0ea5e9, #6366f1, #10b981);
+      transition: width 0.28s ease;
+      z-index: 20;
+    }
+
+    /* Grid Overview Modal */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(7, 11, 20, 0.94);
+      backdrop-filter: blur(12px);
+      padding: 32px 44px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .overview-modal.open {
+      display: block;
+    }
+
+    .overview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      margin-bottom: 24px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .thumb-card {
+      background: #111827;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      color: #f8fafc;
+      transition: border-color 0.16s ease, transform 0.16s ease;
+    }
+
+    .thumb-card:hover {
+      border-color: #38bdf8;
+      transform: translateY(-2px);
+    }
+
+    .thumb-card.active {
+      border-color: #38bdf8;
+      background: #0f1e36;
+    }
+
+    /* Speaker Notes Drawer */
+    .notes-drawer {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      width: 360px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      z-index: 70;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      padding: 18px 20px;
+      color: #e2e8f0;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      display: none;
+    }
+
+    .notes-drawer.open {
+      display: block;
+    }
+
+    /* Print / Export to 16:9 PDF */
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+
+    @media print {
+      html,
+      body {
+        width: 1280px;
+        height: auto;
+        overflow: visible !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .controls-bar,
+      .overview-modal,
+      .notes-drawer,
+      .stage-progress {
+        display: none !important;
+      }
+
+      .presenter-app {
+        display: block;
+        width: 1280px;
+        height: auto;
+        background: none;
+      }
+
+      .stage-wrapper {
+        width: 1280px !important;
+        height: auto !important;
+        transform: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        opacity: 1 !important;
+        page-break-after: always;
+        break-after: page;
+        animation: none !important;
+      }
+
+      .slide:last-child {
+        page-break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="presenter-app">
+    <div class="stage-wrapper" id="stage">
+      <div class="stage-progress" id="progressBar" style="width: 9.09%"></div>
+
+      <!-- =========================================================
+           SLIDE 1: HERO COVER (CANVA PRO DARK MESH)
+           ========================================================= -->
+      <section class="slide theme-dark active" data-title="หน้าปก: PhishGuard TH" data-notes="สวัสดีทุกท่านครับ วันนี้ขออนุญาตนำเสนอระบบ PhishGuard TH ซึ่งเป็นแพลตฟอร์มทดสอบ Phishing Simulation และ Security Awareness Training ที่พัฒนาขึ้นสำหรับองค์กร รองรับการส่งอีเมลจริง ติดตามพฤติกรรมแบบ Real-time และออกหลักฐานตรวจประเมินมาตรฐาน ISO 27001 และ NIST CSF 2.0">
+        <div class="bg-grid-dark"></div>
+        <div class="orb" style="width:420px;height:420px;background:rgba(14,165,233,0.22);top:-120px;right:-80px;"></div>
+        <div class="orb" style="width:360px;height:360px;background:rgba(99,102,241,0.22);bottom:-110px;left:-60px;"></div>
+
+        <div class="slide-top">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#0ea5e9,#6366f1);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(14,165,233,0.35);">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;color:#fff;letter-spacing:-0.01em;">PhishGuard TH</div>
+              <div style="font-size:12px;color:#94a3b8;">Enterprise Phishing Simulation &amp; Security Awareness</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <span class="pill" style="background:rgba(16,185,129,0.16);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3);">ISO/IEC 27001:2022</span>
+            <span class="pill" style="background:rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.3);">NIST CSF 2.0</span>
+          </div>
+        </div>
+
+        <div class="slide-body" style="justify-content:center;">
+          <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:40px;align-items:center;">
+            <div>
+              <div class="eyebrow eyebrow-dark" style="margin-bottom:18px;">
+                <span style="width:8px;height:8px;border-radius:99px;background:#34d399;display:inline-block;"></span>
+                PROJECT PRESENTATION • CMFROZEN
+              </div>
+              <h1 class="hero-title" style="margin-bottom:18px;">
+                ยกระดับภูมิคุ้มกันไซเบอร์<br />
+                ด้วย <span class="gradient-text">PhishGuard TH</span>
+              </h1>
+              <p class="slide-sub" style="font-size:18px;margin-bottom:28px;">
+                แพลตฟอร์มจำลองอีเมลหลอกลวงภาษาไทย ส่งทดสอบจริง วิเคราะห์ความเสี่ยงรายแผนก
+                พร้อมระบบฝึกอบรม <strong style="color:#fff;">Teachable Moment</strong> แบบไม่ลงโทษพนักงาน
+              </p>
+              <div style="display:flex;flex-wrap:wrap;gap:12px;">
+                <div class="card-glass" style="padding:12px 18px;display:flex;align-items:center;gap:10px;">
+                  <span class="mono" style="font-size:20px;font-weight:800;color:#38bdf8;">8</span>
+                  <span style="font-size:13px;color:#cbd5e1;">โมดูลครบวงจร</span>
+                </div>
+                <div class="card-glass" style="padding:12px 18px;display:flex;align-items:center;gap:10px;">
+                  <span class="mono" style="font-size:20px;font-weight:800;color:#818cf8;">3</span>
+                  <span style="font-size:13px;color:#cbd5e1;">ช่องทางส่งอีเมล</span>
+                </div>
+                <div class="card-glass" style="padding:12px 18px;display:flex;align-items:center;gap:10px;">
+                  <span class="mono" style="font-size:20px;font-weight:800;color:#34d399;">102+</span>
+                  <span style="font-size:13px;color:#cbd5e1;">รายชื่อองค์กรพร้อมใช้</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Visual Mockup Card -->
+            <div class="card-glass" style="padding:24px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,0.4);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <span style="font-size:13px;font-weight:700;color:#94a3b8;">SECURITY READINESS</span>
+                <span class="pill" style="background:rgba(16,185,129,0.2);color:#6ee7b7;font-size:11.5px;">LIVE TELEMETRY</span>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:14px;">
+                <span class="mono" style="font-size:52px;font-weight:800;color:#fff;line-height:1;">84</span>
+                <span style="font-size:16px;color:#94a3b8;">/ 100 คะแนน</span>
+              </div>
+              <div style="height:10px;background:rgba(255,255,255,0.1);border-radius:99px;overflow:hidden;margin-bottom:20px;">
+                <div style="width:84%;height:100%;background:linear-gradient(90deg,#0ea5e9,#34d399);border-radius:99px;"></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:12px;">
+                  <div style="font-size:11.5px;color:#94a3b8;">Phishing Report</div>
+                  <div class="mono" style="font-size:20px;font-weight:700;color:#34d399;margin-top:2px;">↑ High</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:12px;">
+                  <div style="font-size:11.5px;color:#94a3b8;">Credential Capture</div>
+                  <div class="mono" style="font-size:20px;font-weight:700;color:#38bdf8;margin-top:2px;">0% Stored</div>
+                </div>
+              </div>
+              <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#cbd5e1;">
+                <span>Cloudflare Workers + D1 Edge</span>
+                <span class="mono" style="color:#7dd3fc;">phishguard-sim-th</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>บมจ. เชียงใหม่โฟรเซ่นฟูดส์ (CMFrozen) • โครงการทดสอบ Phishing Simulation</span>
+          <span>กดลูกศร ← → เพื่อเปลี่ยนสไลด์ • กด G ดูภาพรวม • กด F เต็มหน้าจอ</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 2: THE PROBLEM & WHY IT MATTERS
+           ========================================================= -->
+      <section class="slide theme-light" data-title="ปัญหาและที่มาของโครงการ" data-notes="สไลด์นี้ชี้ให้เห็น 4 ปัญหาหลักที่องค์กรพบ: อีเมล Phishing เป็นช่องทางโจมตีอันดับต้นๆ, การไม่ทราบจุดอ่อนรายแผนก, การอบรมแบบบรรยายทั่วไปที่วัดผลพฤติกรรมจริงไม่ได้ และการขาดหลักฐาน Audit ที่เป็นระบบ">
+        <div class="bg-dots-light"></div>
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-light">01 • WHY THIS PROJECT</span>
+          <span class="slide-page-badge">02 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">ทำไมองค์กรต้องมี <span class="gradient-text-dark">Phishing Simulation?</span></h2>
+          <p class="slide-sub" style="margin-bottom:22px;">
+            ระบบป้องกันทางเทคนิคอย่าง Firewall หรือ Spam Filter เพียงอย่างเดียวไม่พอ — <strong>"บุคลากร"</strong> คือปราการด่านสุดท้ายของความปลอดภัยไซเบอร์
+          </p>
+
+          <div class="grid-2" style="flex:1;align-items:stretch;">
+            <!-- Left 4 Pain Points -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="card-white" style="padding:20px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="icon-box" style="background:#ffe4e6;color:#e11d48;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <div>
+                  <h3 style="font-size:16.5px;font-weight:700;margin:10px 0 6px;">ภัยคุกคามแอบอ้างสมจริง</h3>
+                  <p style="font-size:13.5px;color:#475569;line-height:1.5;">
+                    มิจฉาชีพปลอมเป็นฝ่าย IT, HR หรือผู้บริหาร (CEO Fraud / BEC) หลอกให้โอนเงินหรือกรอกรหัสผ่าน
+                  </p>
+                </div>
+              </div>
+
+              <div class="card-white" style="padding:20px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="icon-box" style="background:#fef3c7;color:#d97706;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                </div>
+                <div>
+                  <h3 style="font-size:16.5px;font-weight:700;margin:10px 0 6px;">ไม่รู้ระดับความเสี่ยงรายแผนก</h3>
+                  <p style="font-size:13.5px;color:#475569;line-height:1.5;">
+                    ขาดข้อมูลชี้วัดเชิงตัวเลขว่าฝ่ายใดมีโอกาสคลิกลิงก์หรือกรอกข้อมูลหลอกลวงสูงกว่าเกณฑ์
+                  </p>
+                </div>
+              </div>
+
+              <div class="card-white" style="padding:20px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="icon-box" style="background:#e0f2fe;color:#0284c7;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                </div>
+                <div>
+                  <h3 style="font-size:16.5px;font-weight:700;margin:10px 0 6px;">อบรมแบบเดิมไม่เกิดการจำ</h3>
+                  <p style="font-size:13.5px;color:#475569;line-height:1.5;">
+                    การอ่านสไลด์หรืออบรมปีละครั้งไม่ได้สร้างทักษะการสังเกต Red Flag จากสถานการณ์จริง
+                  </p>
+                </div>
+              </div>
+
+              <div class="card-white" style="padding:20px;display:flex;flex-direction:column;justify-content:space-between;">
+                <div class="icon-box" style="background:#ede9fe;color:#7c3aed;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></svg>
+                </div>
+                <div>
+                  <h3 style="font-size:16.5px;font-weight:700;margin:10px 0 6px;">ต้องการหลักฐาน Audit มาตรฐาน</h3>
+                  <p style="font-size:13.5px;color:#475569;line-height:1.5;">
+                    ISO 27001 (A.6.3) และ NIST CSF 2.0 กำหนดให้มีหลักฐานการสร้างความตระหนักรู้ที่ตรวจสอบได้
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Comparison Panel -->
+            <div style="background:linear-gradient(155deg,#0f172a 0%,#1e293b 100%);border-radius:22px;padding:28px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <span class="pill" style="background:rgba(56,189,248,0.18);color:#7dd3fc;margin-bottom:14px;">แนวทางของ PhishGuard TH</span>
+                <h3 style="font-size:23px;font-weight:800;line-height:1.3;margin-bottom:16px;">
+                  เปลี่ยนจากการ "จับผิดและลงโทษ"<br />
+                  สู่การ <span style="color:#34d399;">"ฝึกสังเกตและสร้างนิสัยรายงาน"</span>
+                </h3>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:14px 16px;">
+                  <div style="font-size:12px;color:#fda4af;font-weight:700;margin-bottom:4px;">✗ แนวทางเดิม</div>
+                  <div style="font-size:14px;color:#cbd5e1;">ส่งลิงก์ปลอมแล้วเก็บเฉพาะสถิติคนพลาด หรือส่งเอกสารแจ้งเตือนภายหลัง</div>
+                </div>
+                <div style="background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.35);border-radius:14px;padding:14px 16px;">
+                  <div style="font-size:12px;color:#6ee7b7;font-weight:700;margin-bottom:4px;">✓ PhishGuard TH</div>
+                  <div style="font-size:14px;color:#f8fafc;">
+                    คลิกปุ๊บ สอนปั๊บ (Teachable Moment) + ชี้ Red Flag เฉพาะเมลนั้น + ทำ Quiz 3 ข้อทันที โดย <strong>ไม่เก็บรหัสผ่านใดๆ</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid rgba(255,255,255,0.1);font-size:13px;color:#94a3b8;">
+                <span>พัฒนาด้วยบริบทภาษาไทย 100%</span>
+                <span style="color:#38bdf8;font-weight:700;">Zero-Blame Security Culture</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • Problem Statement &amp; Strategic Approach</span>
+          <span>CMFrozen Security Awareness Initiative</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 3: SOLUTION OVERVIEW (BENTO GRID)
+           ========================================================= -->
+      <section class="slide theme-cream" data-title="ภาพรวมโซลูชัน (Bento Overview)" data-notes="แพลตฟอร์มถูกออกแบบเป็น Bento Grid 4 แกนหลัก: 1) สร้างและส่งอีเมลทดสอบภาษาไทยได้หลายช่องทาง 2) ติดตามพฤติกรรม 6 สถานะแบบ Real-time พร้อม Cron ตรวจผู้ไม่อ่านเกินกำหนด 3) หน้า Teachable Moment ที่ปลอดภัยไม่เก็บรหัสผ่าน 4) Dashboard & Audit Report พร้อมส่งออก">
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-light">02 • SOLUTION OVERVIEW</span>
+          <span class="slide-page-badge">03 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">ครบจบในแพลตฟอร์มเดียว: <span class="gradient-text-dark">จำลอง • วัดผล • อบรม • ตรวจสอบ</span></h2>
+          <p class="slide-sub" style="margin-bottom:20px;">
+            ออกแบบเฉพาะสำหรับองค์กรไทย (CMFrozen) ทั้งการจัดการรายชื่อจากไฟล์ Excel และสถาปัตยกรรม Serverless บน Cloudflare
+          </p>
+
+          <!-- Bento Grid -->
+          <div style="display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;flex:1;">
+            <!-- Tall Bento Card Left -->
+            <div style="grid-row:span 2;background:linear-gradient(160deg,#0284c7 0%,#4f46e5 100%);border-radius:22px;padding:28px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 16px 40px rgba(2,132,199,0.22);">
+              <div>
+                <div style="display:inline-flex;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,0.18);font-size:12px;font-weight:700;margin-bottom:16px;">
+                  CORE PLATFORM
+                </div>
+                <h3 style="font-size:26px;font-weight:800;line-height:1.25;margin-bottom:12px;">
+                  ส่งอีเมลทดสอบจริง<br />พร้อม Telemetry แม่นยำ
+                </h3>
+                <p style="font-size:14.5px;line-height:1.6;color:rgba(255,255,255,0.88);">
+                  เชื่อมต่อได้ทั้ง <strong>Google Apps Script (ฟรี)</strong>, <strong>Brevo</strong> และ <strong>Resend</strong> ผ่าน Worker Proxy พร้อม Tracking Pixel (1×1 GIF) และลิงก์ติดตามผลรายบุคคล
+                </p>
+              </div>
+              <div style="background:rgba(15,23,42,0.28);border:1px solid rgba(255,255,255,0.2);border-radius:16px;padding:16px;">
+                <div style="font-size:12px;color:#bae6fd;margin-bottom:8px;font-weight:700;">HIGHLIGHT CAPABILITIES</div>
+                <ul style="list-style:none;display:flex;flex-direction:column;gap:7px;font-size:13.5px;">
+                  <li>✓ นำเข้า Excel (.xlsx) / CSV / Paste ทันที</li>
+                  <li>✓ เทมเพลต 4 หมวดหมู่ + Custom HTML Editor</li>
+                  <li>✓ Cron เช็กเมลที่ "ไม่อ่านเกินกำหนด" ทุก 15 นาที</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Bento Card 2 -->
+            <div class="card-white" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="icon-box" style="background:#e0f2fe;color:#0284c7;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                </div>
+                <span class="mono" style="font-size:12px;color:#0284c7;font-weight:700;">REAL-TIME</span>
+              </div>
+              <div>
+                <h4 style="font-size:17px;font-weight:800;margin-bottom:6px;">ติดตามครบ 6 สถานะ</h4>
+                <p style="font-size:13.5px;color:#475569;line-height:1.5;">
+                  แยกแยะตั้งแต่ยังไม่เปิด, เกินกำหนดไม่อ่าน, เปิดอ่าน, คลิกลิงก์, กรอกฟอร์ม จนถึงกดรายงาน
+                </p>
+              </div>
+            </div>
+
+            <!-- Bento Card 3 -->
+            <div class="card-white" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="icon-box" style="background:#d1fae5;color:#059669;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                </div>
+                <span class="mono" style="font-size:12px;color:#059669;font-weight:700;">NO BLAME</span>
+              </div>
+              <div>
+                <h4 style="font-size:17px;font-weight:800;margin-bottom:6px;">Teachable Moment</h4>
+                <p style="font-size:13.5px;color:#475569;line-height:1.5;">
+                  ชี้จุดสังเกต Red Flag ทันทีที่คลิก พร้อมแบบทดสอบ 3 ข้อ และ <strong>ไม่บันทึกข้อมูลรหัสผ่าน</strong>
+                </p>
+              </div>
+            </div>
+
+            <!-- Bento Card 4 -->
+            <div class="card-white" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="icon-box" style="background:#fef3c7;color:#d97706;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                </div>
+                <span class="mono" style="font-size:12px;color:#d97706;font-weight:700;">ANALYTICS</span>
+              </div>
+              <div>
+                <h4 style="font-size:17px;font-weight:800;margin-bottom:6px;">ประเมินความเสี่ยงรายแผนก</h4>
+                <p style="font-size:13.5px;color:#475569;line-height:1.5;">
+                  คำนวณ Awareness Score (0–100) และจัดระดับความเสี่ยง High / Medium / Low อัตโนมัติ
+                </p>
+              </div>
+            </div>
+
+            <!-- Bento Card 5 -->
+            <div class="card-white" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+                <div class="icon-box" style="background:#ede9fe;color:#7c3aed;">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <span class="mono" style="font-size:12px;color:#7c3aed;font-weight:700;">AUDIT READY</span>
+              </div>
+              <div>
+                <h4 style="font-size:17px;font-weight:800;margin-bottom:6px;">RBAC &amp; Audit Export</h4>
+                <p style="font-size:13.5px;color:#475569;line-height:1.5;">
+                  แบ่งสิทธิ์ผู้ใช้ 4 บทบาท และส่งออกหลักฐาน CSV (UTF-8 BOM) / JSON สำหรับ ISO &amp; NIST
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • Key Value Proposition</span>
+          <span>ออกแบบ UI/UX ด้วย Tailwind CSS v4 &amp; Noto Sans Thai</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 4: END-TO-END WORKFLOW & 8 MODULES
+           ========================================================= -->
+      <section class="slide theme-light" data-title="ขั้นตอนการทำงานและ 8 โมดูล" data-notes="ผู้ดูแลระบบและพนักงานใช้งานผ่าน 5 ขั้นตอนหลัก ตั้งแต่ Import รายชื่อ -> เตรียมเทมเพลต -> สร้างและส่งแคมเปญ -> พนักงานเรียนรู้ผ่าน Teachable Moment -> วิเคราะห์ผลและส่งออกหลักฐาน Compliance">
+        <div class="bg-dots-light"></div>
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-light">03 • END-TO-END WORKFLOW</span>
+          <span class="slide-page-badge">04 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">ขั้นตอนการทำงาน &amp; <span class="gradient-text-dark">8 โมดูลภายในระบบ</span></h2>
+          <p class="slide-sub" style="margin-bottom:24px;">
+            ลำดับการใช้งานที่เป็นระบบ ตั้งแต่เตรียมรายชื่อเป้าหมายจนถึงการออกรายงานผู้ตรวจสอบมาตรฐาน
+          </p>
+
+          <!-- 5 Step Flow -->
+          <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;">
+            <div class="card-white" style="padding:18px;border-top:4px solid #0ea5e9;position:relative;">
+              <div class="mono" style="font-size:12px;font-weight:800;color:#0284c7;margin-bottom:6px;">STEP 01</div>
+              <h4 style="font-size:16px;font-weight:800;margin-bottom:6px;">นำเข้าเป้าหมาย</h4>
+              <p style="font-size:12.5px;color:#475569;line-height:1.45;">อัปโหลด Excel / CSV หรือเลือกจากคลังรายชื่อองค์กร 102 บัญชี</p>
+              <div class="mono" style="margin-top:10px;font-size:11px;color:#0284c7;background:#f0f9ff;padding:4px 8px;border-radius:6px;display:inline-block;">/import/</div>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-top:4px solid #6366f1;">
+              <div class="mono" style="font-size:12px;font-weight:800;color:#4f46e5;margin-bottom:6px;">STEP 02</div>
+              <h4 style="font-size:16px;font-weight:800;margin-bottom:6px;">เลือก/สร้างเทมเพลต</h4>
+              <p style="font-size:12.5px;color:#475569;line-height:1.45;">ใช้คลังเทมเพลตภาษาไทย หรือเขียน HTML Template พร้อมตัวแปร</p>
+              <div class="mono" style="margin-top:10px;font-size:11px;color:#4f46e5;background:#eef2ff;padding:4px 8px;border-radius:6px;display:inline-block;">/templates/</div>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-top:4px solid #06b6d4;">
+              <div class="mono" style="font-size:12px;font-weight:800;color:#0891b2;margin-bottom:6px;">STEP 03</div>
+              <h4 style="font-size:16px;font-weight:800;margin-bottom:6px;">รันแคมเปญส่งเมล</h4>
+              <p style="font-size:12.5px;color:#475569;line-height:1.45;">กำหนดกลุ่มแผนก ตั้งเวลา Open Window และกดส่งอีเมลทดสอบจริง</p>
+              <div class="mono" style="margin-top:10px;font-size:11px;color:#0891b2;background:#ecfeff;padding:4px 8px;border-radius:6px;display:inline-block;">/campaigns/</div>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-top:4px solid #f59e0b;">
+              <div class="mono" style="font-size:12px;font-weight:800;color:#d97706;margin-bottom:6px;">STEP 04</div>
+              <h4 style="font-size:16px;font-weight:800;margin-bottom:6px;">แจ้งเตือน &amp; อบรม</h4>
+              <p style="font-size:12.5px;color:#475569;line-height:1.45;">ผู้คลิกเข้าหน้า Teachable Moment เรียนรู้ Red Flag และทำ Quiz</p>
+              <div class="mono" style="margin-top:10px;font-size:11px;color:#d97706;background:#fffbeb;padding:4px 8px;border-radius:6px;display:inline-block;">/training/</div>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-top:4px solid #10b981;">
+              <div class="mono" style="font-size:12px;font-weight:800;color:#059669;margin-bottom:6px;">STEP 05</div>
+              <h4 style="font-size:16px;font-weight:800;margin-bottom:6px;">วิเคราะห์ &amp; Audit</h4>
+              <p style="font-size:12.5px;color:#475569;line-height:1.45;">ดูกราฟ Dashboard รายแผนก และส่งออกหลักฐาน ISO / NIST</p>
+              <div class="mono" style="margin-top:10px;font-size:11px;color:#059669;background:#ecfdf5;padding:4px 8px;border-radius:6px;display:inline-block;">/ &amp; /compliance/</div>
+            </div>
+          </div>
+
+          <!-- Supporting 3 System Modules -->
+          <div style="background:#0f172a;border-radius:20px;padding:22px 26px;color:#fff;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;">
+            <div style="display:flex;gap:14px;align-items:flex-start;">
+              <div class="icon-box" style="background:rgba(56,189,248,0.18);color:#38bdf8;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+              <div>
+                <div style="font-weight:700;font-size:15px;">Authentication (<span class="mono" style="color:#7dd3fc;">/login/</span>)</div>
+                <div style="font-size:13px;color:#94a3b8;margin-top:4px;">ป้องกันการเข้าถึงหลังบ้าน ขณะที่ <span class="mono">/training/</span> เปิดสาธารณะให้พนักงานเข้าอบรมได้ทันที</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:14px;align-items:flex-start;">
+              <div class="icon-box" style="background:rgba(167,139,250,0.18);color:#c4b5fd;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <div>
+                <div style="font-weight:700;font-size:15px;">User &amp; RBAC (<span class="mono" style="color:#c4b5fd;">/users/</span>)</div>
+                <div style="font-size:13px;color:#94a3b8;margin-top:4px;">บริหารบัญชีผู้ดูแล 4 บทบาท (Admin, Analyst, Trainer, Auditor) ควบคุม 6 สิทธิ์การใช้งาน</div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:14px;align-items:flex-start;">
+              <div class="icon-box" style="background:rgba(52,211,153,0.18);color:#6ee7b7;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </div>
+              <div>
+                <div style="font-weight:700;font-size:15px;">User Guide (<span class="mono" style="color:#6ee7b7;">/guide/</span>)</div>
+                <div style="font-size:13px;color:#94a3b8;margin-top:4px;">คู่มือการใช้งานและแนวทางปฏิบัติการทดสอบ Phishing สำหรับทีม IT &amp; HR</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • Application Modules &amp; User Journey</span>
+          <span>Static Export Friendly (Next.js App Router)</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 5: RECIPIENTS & THAI EMAIL TEMPLATES (MOCKUP)
+           ========================================================= -->
+      <section class="slide theme-cream" data-title="การจัดการรายชื่อและคลังเทมเพลต" data-notes="รองรับการนำเข้ารายชื่อ 4 วิธี รวมถึงอ่านไฟล์ Excel ของ CMFrozen โดยตรง พร้อมตัวช่วยจัดกลุ่มแผนกอัตโนมัติ ด้านขวาคือตัวอย่างอีเมลจำลองภาษาไทยและ Custom HTML Tokens ที่ใช้ปรับแต่งอีเมลได้ยืดหยุ่น">
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-light">04 • TARGETS &amp; TEMPLATES</span>
+          <span class="slide-page-badge">05 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">นำเข้ารายชื่อองค์กร &amp; <span class="gradient-text-dark">คลังเทมเพลตภาษาไทยสมจริง</span></h2>
+          <p class="slide-sub" style="margin-bottom:20px;">
+            พร้อมข้อมูลรายชื่อพนักงานบริษัทเชียงใหม่โฟรเซ่นฟูดส์ (CMFrozen) และเครื่องมือสร้างอีเมลแบบ Custom HTML
+          </p>
+
+          <div style="display:grid;grid-template-columns:1fr 1.08fr;gap:24px;flex:1;align-items:stretch;">
+            <!-- Left Column -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card-soft" style="padding:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                  <h3 style="font-size:16.5px;font-weight:800;">นำเข้าเป้าหมาย 4 ช่องทาง (/import/)</h3>
+                  <span class="pill" style="background:#0284c7;color:#fff;font-size:11.5px;">102 บัญชีตั้งต้น</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px;">
+                  <div class="card-white" style="padding:11px 13px;"><strong>Excel (.xlsx)</strong><br /><span style="color:#64748b;">อ่านตรงผ่าน read-excel-file</span></div>
+                  <div class="card-white" style="padding:11px 13px;"><strong>ไฟล์ CSV / Paste</strong><br /><span style="color:#64748b;">วางข้อความ + ตรวจรูปแบบอีเมล</span></div>
+                  <div class="card-white" style="padding:11px 13px;"><strong>เพิ่มรายบุคคล</strong><br /><span style="color:#64748b;">ระบุแผนกและรหัสพนักงาน</span></div>
+                  <div class="card-white" style="padding:11px 13px;"><strong>Smart Dept Map</strong><br /><span style="color:#64748b;">จับคู่ 5 ฝ่ายหลักอัตโนมัติ</span></div>
+                </div>
+              </div>
+
+              <div class="card-white" style="padding:20px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <h3 style="font-size:16.5px;font-weight:800;margin-bottom:10px;">4 หมวดหมู่การจำลอง + Red Flags</h3>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;">
+                    <div style="padding:9px 11px;border-radius:10px;background:#f0f9ff;border:1px solid #bae6fd;">
+                      <strong style="color:#0369a1;">IT Impersonation</strong><br />แจ้งรหัสผ่านหมดอายุ 24 ชม.
+                    </div>
+                    <div style="padding:9px 11px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;">
+                      <strong style="color:#be123c;">Executive Fraud (BEC)</strong><br />คำสั่งผู้บริหารโอนเงินด่วน
+                    </div>
+                    <div style="padding:9px 11px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;">
+                      <strong style="color:#047857;">HR &amp; Finance</strong><br />ปรับสวัสดิการ / โบนัสประจำปี
+                    </div>
+                    <div style="padding:9px 11px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;">
+                      <strong style="color:#b45309;">Urgent Notice</strong><br />แจ้งพัสดุสำคัญของแผนกตีกลับ
+                    </div>
+                  </div>
+                </div>
+                <div style="margin-top:10px;font-size:12px;color:#475569;display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                  <span style="font-weight:700;">HTML Tokens:</span>
+                  <code class="mono" style="background:#f1f5f9;padding:2px 6px;border-radius:5px;">{{recipientName}}</code>
+                  <code class="mono" style="background:#f1f5f9;padding:2px 6px;border-radius:5px;">{{ctaUrl}}</code>
+                  <code class="mono" style="background:#f1f5f9;padding:2px 6px;border-radius:5px;">{{reportUrl}}</code>
+                  <code class="mono" style="background:#f1f5f9;padding:2px 6px;border-radius:5px;">+6 อื่นๆ</code>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Realistic Email Mockup -->
+            <div style="background:#e2e8f0;border-radius:22px;padding:18px;display:flex;flex-direction:column;justify-content:center;position:relative;">
+              <div style="background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 16px 36px rgba(15,23,42,0.12);border:1px solid #cbd5e1;">
+                <!-- Email Top Bar -->
+                <div style="background:#0f172a;padding:14px 18px;color:#fff;display:flex;justify-content:space-between;align-items:center;">
+                  <div>
+                    <div style="font-size:14px;font-weight:700;">IT Helpdesk Security</div>
+                    <div class="mono" style="font-size:11.5px;color:#fda4af;">support-security@cm-corp-verify.internal-test</div>
+                  </div>
+                  <span class="pill" style="background:rgba(244,63,94,0.22);color:#fda4af;font-size:11px;">🚩 Lookalike Domain</span>
+                </div>
+                <!-- Email Body -->
+                <div style="padding:18px 20px;">
+                  <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:10px;">
+                    หัวข้อ: [ด่วนมาก] รหัสผ่านอีเมลองค์กรของคุณจะหมดอายุภายใน 24 ชั่วโมง
+                  </div>
+                  <p style="font-size:13px;color:#475569;line-height:1.55;margin-bottom:10px;">
+                    เรียน คุณสมชาย ใจดี (<code class="mono" style="font-size:11px;">{{recipientName}}</code>)
+                  </p>
+                  <p style="font-size:13px;color:#475569;line-height:1.55;margin-bottom:16px;">
+                    หากท่านไม่ดำเนินการต่ออายุรหัสผ่านภายใน <strong style="color:#e11d48;">24 ชั่วโมง</strong> บัญชีของท่านจะถูกระงับการใช้งานชั่วคราวโดยอัตโนมัติ
+                  </p>
+                  <div style="display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:14px;">
+                    <span style="background:#0284c7;color:#fff;font-size:12.5px;font-weight:700;padding:10px 18px;border-radius:10px;">
+                      ยืนยันและต่ออายุรหัสผ่านทันที
+                    </span>
+                    <span style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-size:12px;font-weight:700;padding:9px 14px;border-radius:10px;">
+                      🚩 รายงานอีเมลต้องสงสัย
+                    </span>
+                  </div>
+                  <div style="border-top:1px dashed #cbd5e1;padding-top:10px;display:flex;justify-content:space-between;font-size:11.5px;color:#64748b;">
+                    <span>• Embedded 1×1 Pixel (<span class="mono">/api/open</span>)</span>
+                    <span>• Ref: ISO 27001 A.6.3</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • Thai Localization &amp; CMFrozen Directory</span>
+          <span>รองรับทั้ง Standard Builder และ Custom HTML Template</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 6: ARCHITECTURE & MULTI-PROVIDER EMAIL ENGINE
+           ========================================================= -->
+      <section class="slide theme-dark" data-title="สถาปัตยกรรมระบบและช่องทางส่งอีเมล" data-notes="สถาปัตยกรรมทำงานแบบ Serverless บน Cloudflare Workers เชื่อมต่อ Cloudflare D1 SQLite และตั้ง Cron ทุก 15 นาที รองรับผู้ให้บริการส่งอีเมล 3 ค่ายหลักโดยซ่อน API Key ไว้ที่ Worker Proxy">
+        <div class="bg-grid-dark"></div>
+        <div class="orb" style="width:360px;height:360px;background:rgba(6,182,212,0.18);top:10%;left:35%;"></div>
+
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-dark">05 • TECHNICAL ARCHITECTURE</span>
+          <span class="slide-page-badge">06 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">สถาปัตยกรรม Serverless &amp; <span class="gradient-text">Multi-Provider Dispatch</span></h2>
+          <p class="slide-sub" style="margin-bottom:24px;">
+            ประสิทธิภาพสูง ต้นทุนต่ำ ทำงานบน Edge Network พร้อมระบบสำรองข้อมูล Telemetry แบบถาวร
+          </p>
+
+          <!-- Architecture Diagram -->
+          <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:20px;align-items:stretch;flex:1;">
+            <!-- Col 1: Frontend -->
+            <div class="card-glass" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <span class="pill" style="background:rgba(56,189,248,0.18);color:#7dd3fc;margin-bottom:12px;">1. FRONTEND SPA</span>
+                <h3 style="font-size:19px;font-weight:800;margin-bottom:8px;">Next.js 16 Static Export</h3>
+                <p style="font-size:13.5px;color:#cbd5e1;line-height:1.55;">
+                  Render ล่วงหน้าเป็น Static Assets เสิร์ฟผ่าน Edge ของ Cloudflare ทันที
+                </p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px;">
+                <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;font-size:13px;">⚛️ React 19 + TypeScript 5</div>
+                <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;font-size:13px;">🎨 Tailwind CSS v4 + FontAwesome</div>
+                <div style="background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:10px;font-size:13px;">🔔 SweetAlert2 Interactive UI</div>
+              </div>
+            </div>
+
+            <!-- Col 2: Cloudflare Worker & D1 -->
+            <div style="background:linear-gradient(160deg,rgba(14,165,233,0.18),rgba(99,102,241,0.22));border:1px solid rgba(56,189,248,0.4);border-radius:22px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                  <span class="pill" style="background:#0ea5e9;color:#fff;">2. EDGE WORKER API</span>
+                  <span class="mono" style="font-size:12px;color:#7dd3fc;">worker/index.ts</span>
+                </div>
+                <h3 style="font-size:20px;font-weight:800;margin-bottom:10px;">Cloudflare Workers + D1</h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px;">
+                  <div style="background:rgba(7,13,27,0.55);padding:9px 11px;border-radius:10px;">
+                    <div class="mono" style="color:#38bdf8;font-weight:700;">POST /api/send-email</div>
+                    <div style="color:#cbd5e1;margin-top:2px;">ส่งอีเมลปลอดภัยผ่าน Server</div>
+                  </div>
+                  <div style="background:rgba(7,13,27,0.55);padding:9px 11px;border-radius:10px;">
+                    <div class="mono" style="color:#34d399;font-weight:700;">GET /api/open</div>
+                    <div style="color:#cbd5e1;margin-top:2px;">Tracking Pixel 1×1 GIF</div>
+                  </div>
+                  <div style="background:rgba(7,13,27,0.55);padding:9px 11px;border-radius:10px;">
+                    <div class="mono" style="color:#fbbf24;font-weight:700;">POST /api/track</div>
+                    <div style="color:#cbd5e1;margin-top:2px;">เก็บเหตุการณ์ Click / Quiz</div>
+                  </div>
+                  <div style="background:rgba(7,13,27,0.55);padding:9px 11px;border-radius:10px;">
+                    <div class="mono" style="color:#c4b5fd;font-weight:700;">GET /api/events</div>
+                    <div style="color:#cbd5e1;margin-top:2px;">Sync ข้อมูลเข้า Dashboard</div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:rgba(7,13,27,0.65);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:14px;margin-top:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <strong style="font-size:13.5px;color:#fff;">🗄️ D1 Database (<span class="mono">phishguard-telemetry</span>)</strong>
+                  <span class="mono" style="font-size:11.5px;color:#34d399;">Cron */15 * * * *</span>
+                </div>
+                <div style="font-size:12.5px;color:#cbd5e1;">
+                  ตาราง <code class="mono" style="color:#7dd3fc;">telemetry_events</code> &amp; <code class="mono" style="color:#fda4af;">unopened_logs</code> พร้อมตรวจจับอีเมลที่หมดอายุการเปิดอ่านอัตโนมัติ
+                </div>
+              </div>
+            </div>
+
+            <!-- Col 3: 3 Email Providers -->
+            <div class="card-glass" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <span class="pill" style="background:rgba(16,185,129,0.18);color:#6ee7b7;margin-bottom:12px;">3. EMAIL PROVIDERS</span>
+                <h3 style="font-size:19px;font-weight:800;margin-bottom:8px;">เลือกส่งได้ 3 ช่องทาง</h3>
+                <p style="font-size:13px;color:#cbd5e1;">รองรับทั้งการใช้งานฟรีและระดับองค์กร</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+                <div style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.3);padding:12px 14px;border-radius:12px;">
+                  <div style="font-weight:700;font-size:14px;color:#6ee7b7;">Google Apps Script</div>
+                  <div style="font-size:12px;color:#e2e8f0;margin-top:2px;">ส่งผ่าน Gmail ฟรี + เช็ก Daily Quota คงเหลือได้</div>
+                </div>
+                <div style="background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.28);padding:12px 14px;border-radius:12px;">
+                  <div style="font-weight:700;font-size:14px;color:#7dd3fc;">Brevo API v3</div>
+                  <div style="font-size:12px;color:#e2e8f0;margin-top:2px;">Transactional SMTP API พร้อมยืนยันโดเมนผู้ส่ง</div>
+                </div>
+                <div style="background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.28);padding:12px 14px;border-radius:12px;">
+                  <div style="font-weight:700;font-size:14px;color:#c4b5fd;">Resend API</div>
+                  <div style="font-size:12px;color:#e2e8f0;margin-top:2px;">Modern Email API ส่งรวดเร็วและความน่าเชื่อถือสูง</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • Serverless Edge Architecture</span>
+          <span>Secrets &amp; API Keys จัดเก็บฝั่ง Worker / Server Defaults อย่างปลอดภัย</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 7: 6 SIMULATION STATUSES & UNOPENED WINDOW ENGINE
+           ========================================================= -->
+      <section class="slide theme-light" data-title="วงจรติดตามพฤติกรรม 6 สถานะ" data-notes="ระบบติดตามทุกพฤติกรรมตั้งแต่ส่งเมลออกไปจนถึงการรายงานหรือไม่อ่านเมลเกินกำหนด โดยเฉพาะสถานะ unopened_expired ที่ Cloudflare Cron ทำงานทุก 15 นาทีเพื่อตรวจสอบ Open Window ของแต่ละแคมเปญ">
+        <div class="bg-dots-light"></div>
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-light">06 • BEHAVIORAL TELEMETRY</span>
+          <span class="slide-page-badge">07 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">วงจรติดตามพฤติกรรม <span class="gradient-text-dark">6 สถานะอัจฉริยะ</span></h2>
+          <p class="slide-sub" style="margin-bottom:22px;">
+            วัดผลแม่นยำทุกระดับพฤติกรรม — แยกชัดระหว่าง <strong>"กลุ่มเสี่ยง"</strong>, <strong>"กลุ่มไม่เปิดอ่านตามกำหนด"</strong> และ <strong>"กลุ่มเฝ้าระวังสูง"</strong>
+          </p>
+
+          <!-- 6 Status Cards -->
+          <div class="grid-3" style="margin-bottom:20px;">
+            <div class="card-white" style="padding:18px;border-left:5px solid #64748b;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="pill" style="background:#f1f5f9;color:#334155;">1. ยังไม่เปิดอ่าน</span>
+                <span class="mono" style="font-size:11.5px;color:#64748b;">not_opened</span>
+              </div>
+              <p style="font-size:13.5px;color:#475569;line-height:1.5;">บันทึกทันทีที่ระบบส่งอีเมลทดสอบออก พร้อมกำหนดเวลา <span class="mono">openDeadlineAt</span></p>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-left:5px solid #f97316;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="pill" style="background:#fff7ed;color:#c2410c;">2. ไม่อ่านเมล (เกินกำหนด)</span>
+                <span class="mono" style="font-size:11.5px;color:#c2410c;">unopened_expired</span>
+              </div>
+              <p style="font-size:13.5px;color:#475569;line-height:1.5;">Cron ทุก 15 นาทีตรวจสอบและบันทึกเข้าตาราง <span class="mono">unopened_logs</span> อัตโนมัติ</p>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-left:5px solid #0ea5e9;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="pill" style="background:#f0f9ff;color:#0369a1;">3. เปิดอ่านแล้ว</span>
+                <span class="mono" style="font-size:11.5px;color:#0369a1;">opened</span>
+              </div>
+              <p style="font-size:13.5px;color:#475569;line-height:1.5;">ตรวจจับผ่าน Tracking Pixel 1×1 GIF (<span class="mono">/api/open</span>) เมื่อผู้รับโหลดรูปภาพในเมล</p>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-left:5px solid #f59e0b;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="pill" style="background:#fffbeb;color:#b45309;">4. คลิกลิงก์จำลอง</span>
+                <span class="mono" style="font-size:11.5px;color:#b45309;">clicked</span>
+              </div>
+              <p style="font-size:13.5px;color:#475569;line-height:1.5;">บันทึกความเสี่ยงเมื่อกดปุ่ม CTA ในอีเมล และพาเข้าสู่หน้า Teachable Moment ทันที</p>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-left:5px solid #f43f5e;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="pill" style="background:#fff1f2;color:#be123c;">5. กรอกข้อมูลจำลอง</span>
+                <span class="mono" style="font-size:11.5px;color:#be123c;">form_interacted</span>
+              </div>
+              <p style="font-size:13.5px;color:#475569;line-height:1.5;">วัดระดับความเสี่ยงสูงสุดเมื่อทดลองกรอกฟอร์ม <strong>โดยไม่เก็บค่าที่พิมพ์ลงฐานข้อมูล</strong></p>
+            </div>
+
+            <div class="card-white" style="padding:18px;border-left:5px solid #10b981;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="pill" style="background:#ecfdf5;color:#047857;">6. รายงานอีเมลต้องสงสัย</span>
+                <span class="mono" style="font-size:11.5px;color:#047857;">reported</span>
+              </div>
+              <p style="font-size:13.5px;color:#475569;line-height:1.5;">พฤติกรรมที่พึงประสงค์! พนักงานสังเกตเห็นพิรุธและกดปุ่มแจ้งทีม IT Security</p>
+            </div>
+          </div>
+
+          <!-- Highlight Strip -->
+          <div style="background:linear-gradient(90deg,#0f172a,#1e293b);border-radius:16px;padding:16px 24px;color:#fff;display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <span style="font-size:24px;">⏱️</span>
+              <div>
+                <div style="font-weight:700;font-size:15px;">ฟีเจอร์พิเศษ: Open Window Expiration Engine</div>
+                <div style="font-size:13px;color:#cbd5e1;">แยกแยะพนักงานที่ "ไม่ได้เปิดอ่านอีเมลเลย" เกินกำหนดเวลาแคมเปญ เพื่อการติดตามผลที่แม่นยำ</div>
+              </div>
+            </div>
+            <span class="mono" style="background:rgba(249,115,22,0.2);color:#fdba74;border:1px solid rgba(249,115,22,0.4);padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;">
+              Auto-Logged Every 15m
+            </span>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • 6-State Telemetry Lifecycle</span>
+          <span>Privacy First: Zero Credential Persistence</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 8: TEACHABLE MOMENT & INTERACTIVE TRAINING
+           ========================================================= -->
+      <section class="slide theme-cream" data-title="ระบบฝึกอบรม Teachable Moment" data-notes="จุดเด่นที่สุดของการออกแบบ UX คือหน้า /training/ ที่พนักงานไม่ต้องล็อกอิน เมื่อคลิกลิงก์จำลองจะเห็น Pop-up แจ้งเตือนทันที ชี้จุด Red Flag ของเมลนั้น สอน 4 หลักการ และให้ทำแบบทดสอบ 3 ข้อเพื่อปิดงานอบรม">
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-light">07 • TEACHABLE MOMENT &amp; QUIZ</span>
+          <span class="slide-page-badge">08 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">เรียนรู้ทันทีเมื่อพลาด: <span class="gradient-text-dark">Teachable Moment Experience</span></h2>
+          <p class="slide-sub" style="margin-bottom:20px;">
+            เปลี่ยนวินาทีที่พนักงานเผลอคลิกลิงก์ให้เป็นบทเรียนที่จดจำได้ทันที — ไม่ต้อง Login และไม่เก็บข้อมูลส่วนตัวหรือรหัสผ่าน
+          </p>
+
+          <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:24px;flex:1;">
+            <!-- Left: Screen Mockup of /training/ -->
+            <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;">
+              <div style="background:#fff1f2;border:1px solid #fecdd3;border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;">
+                <div style="width:38px;height:38px;border-radius:10px;background:#e11d48;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;">!</div>
+                <div>
+                  <div style="font-size:14px;font-weight:800;color:#9f1239;">นี่คือการทดสอบ Phishing Simulation (ไม่ต้องกังวล!)</div>
+                  <div style="font-size:12.5px;color:#be123c;">ระบบไม่บันทึกรหัสผ่านและไม่มีบทลงโทษ เป้าหมายคือการเรียนรู้จุดสังเกต</div>
+                </div>
+              </div>
+
+              <div class="card-white" style="padding:16px;flex:1;">
+                <div style="font-size:13px;font-weight:800;color:#0f172a;margin-bottom:10px;">🚩 จุดสังเกตที่ควรระวังในอีเมลนี้ (Red Flag Breakdown)</div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;">
+                    <strong style="color:#0284c7;">1. โดเมนผู้ส่งผิดปกติ:</strong> <span style="color:#475569;">ใช้ cm-corp-verify.internal-test แทนโดเมนบริษัท</span>
+                  </div>
+                  <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;">
+                    <strong style="color:#d97706;">2. สร้างความเร่งด่วน:</strong> <span style="color:#475569;">ขู่ระงับบัญชีภายใน 24 ชม. เพื่อกดดันให้รีบคลิก</span>
+                  </div>
+                  <div style="padding:9px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12.5px;">
+                    <strong style="color:#e11d48;">3. ลิงก์ปลายทางปลอม:</strong> <span style="color:#475569;">URL ไม่ใช่ระบบ SSO ทางการขององค์กร</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: 4 Awareness Modules + 3 Quiz Questions -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card-white" style="padding:20px;">
+                <h3 style="font-size:16px;font-weight:800;margin-bottom:12px;">4 หลักการป้องกัน Phishing ประจำองค์กร</h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12.5px;">
+                  <div style="background:#f0f9ff;padding:10px 12px;border-radius:10px;">
+                    <strong style="color:#0369a1;">1. ตรวจโดเมนหลัง @</strong><br />อย่าเชื่อแค่ Display Name
+                  </div>
+                  <div style="background:#fffbeb;padding:10px 12px;border-radius:10px;">
+                    <strong style="color:#b45309;">2. ระวังการเร่งรัดเวลา</strong><br />และคำสั่งห้ามโทรยืนยัน
+                  </div>
+                  <div style="background:#eef2ff;padding:10px 12px;border-radius:10px;">
+                    <strong style="color:#4338ca;">3. ชี้เมาส์ตรวจ URL</strong><br />พิมพ์เว็บองค์กรด้วยตัวเอง
+                  </div>
+                  <div style="background:#ecfdf5;padding:10px 12px;border-radius:10px;">
+                    <strong style="color:#047857;">4. หยุด คิด และแจ้ง IT</strong><br />กดรายงานทันทีเมื่อสงสัย
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:linear-gradient(135deg,#059669,#0d9488);border-radius:20px;padding:20px;color:#fff;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;font-size:11.5px;margin-bottom:8px;">INTERACTIVE ASSESSMENT</span>
+                  <h3 style="font-size:18px;font-weight:800;margin-bottom:6px;">แบบทดสอบวัดความเข้าใจ (Quiz 3 ข้อ)</h3>
+                  <p style="font-size:13.5px;color:rgba(255,255,255,0.9);line-height:1.5;">
+                    เมื่อตอบคำถามครบ ระบบจะบันทึกคะแนน (<span class="mono">quizScore</span>) และอัปเดตสถานะ <span class="mono">trainingCompleted</span> กลับเข้าสู่ D1 และ Dashboard อัตโนมัติ
+                  </p>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.22);">
+                  <span>✓ Non-Recording Form Demo</span>
+                  <span>✓ Public Route (/training/)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • Security Awareness Training</span>
+          <span>ส่งเสริมวัฒนธรรม "Report First, Never Hide"</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 9: EXECUTIVE ANALYTICS & RISK SCORING
+           ========================================================= -->
+      <section class="slide theme-dark" data-title="แดชบอร์ดวิเคราะห์ผลและคะแนนความเสี่ยง" data-notes="Dashboard หน้าแรกแสดงภาพรวมทั้งองค์กร พร้อมกรองตามแคมเปญ แผนก หรือสถานะ มีสูตรคำนวณ Awareness Readiness Score 0-100 ที่ให้รางวัลการรายงานและอบรม และหักคะแนนตาม Click Rate / Form Interaction Rate รวมถึงจัดระดับความเสี่ยงรายแผนก High/Medium/Low">
+        <div class="bg-grid-dark"></div>
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-dark">08 • ANALYTICS &amp; RISK SCORING</span>
+          <span class="slide-page-badge">09 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">แดชบอร์ดวิเคราะห์ผล &amp; <span class="gradient-text">ประเมินความเสี่ยงรายแผนก</span></h2>
+          <p class="slide-sub" style="margin-bottom:20px;">
+            เปลี่ยนข้อมูล Telemetry เป็นตัวชี้วัดที่ผู้บริหารเข้าใจได้ทันที พร้อมเกณฑ์ประเมินความเสี่ยงอัตโนมัติ
+          </p>
+
+          <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:22px;flex:1;">
+            <!-- Left: Dashboard Mockup -->
+            <div class="card-glass" style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+              <!-- KPI Row -->
+              <div class="grid-4" style="gap:10px;">
+                <div style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px;">
+                  <div style="font-size:11px;color:#94a3b8;">Awareness Score</div>
+                  <div class="mono" style="font-size:24px;font-weight:800;color:#38bdf8;">82<span style="font-size:13px;color:#94a3b8;">/100</span></div>
+                </div>
+                <div style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px;">
+                  <div style="font-size:11px;color:#94a3b8;">Click Rate</div>
+                  <div class="mono" style="font-size:24px;font-weight:800;color:#fbbf24;">14.2%</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px;">
+                  <div style="font-size:11px;color:#94a3b8;">Report Rate</div>
+                  <div class="mono" style="font-size:24px;font-weight:800;color:#34d399;">38.5%</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.06);border-radius:12px;padding:12px;">
+                  <div style="font-size:11px;color:#94a3b8;">Training Done</div>
+                  <div class="mono" style="font-size:24px;font-weight:800;color:#a78bfa;">91.0%</div>
+                </div>
+              </div>
+
+              <!-- Department Risk Table Mockup -->
+              <div style="background:rgba(7,13,27,0.55);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:16px;flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                  <span style="font-size:13.5px;font-weight:700;">Department Risk Matrix (ตัวอย่างการแสดงผล)</span>
+                  <span style="font-size:11.5px;color:#94a3b8;">Filter by Campaign / Dept / Status</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:9px;font-size:12.5px;">
+                  <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 0.8fr;align-items:center;padding:8px 10px;background:rgba(255,255,255,0.04);border-radius:8px;">
+                    <span>ฝ่ายเทคโนโลยีสารสนเทศ (IT)</span>
+                    <span class="mono" style="color:#7dd3fc;">Click 5%</span>
+                    <span class="mono" style="color:#34d399;">Report 62%</span>
+                    <span class="pill" style="background:rgba(16,185,129,0.2);color:#6ee7b7;justify-content:center;">Low</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 0.8fr;align-items:center;padding:8px 10px;background:rgba(255,255,255,0.04);border-radius:8px;">
+                    <span>ฝ่ายบัญชีและการเงิน (Finance)</span>
+                    <span class="mono" style="color:#fbbf24;">Click 20%</span>
+                    <span class="mono" style="color:#cbd5e1;">Report 28%</span>
+                    <span class="pill" style="background:rgba(245,158,11,0.2);color:#fcd34d;justify-content:center;">Medium</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 0.8fr;align-items:center;padding:8px 10px;background:rgba(255,255,255,0.04);border-radius:8px;">
+                    <span>ฝ่ายขายและการตลาด (Sales)</span>
+                    <span class="mono" style="color:#fda4af;">Click 36%</span>
+                    <span class="mono" style="color:#fda4af;">Form 16%</span>
+                    <span class="pill" style="background:rgba(244,63,94,0.22);color:#fda4af;justify-content:center;">High</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Scoring Formula & Risk Rules -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card-glass" style="padding:20px;">
+                <span class="pill" style="background:rgba(56,189,248,0.18);color:#7dd3fc;margin-bottom:10px;">METRICS FORMULA (metrics.ts)</span>
+                <h3 style="font-size:17px;font-weight:800;margin-bottom:8px;">Awareness Readiness Score</h3>
+                <div class="mono" style="background:#070d1b;border:1px solid rgba(56,189,248,0.3);border-radius:10px;padding:12px;font-size:12px;color:#7dd3fc;line-height:1.6;">
+                  Score = clamp(0, 100,<br />
+                  &nbsp;&nbsp;60 + (Report% × 0.40)<br />
+                  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+ (Training% × 0.20)<br />
+                  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- (Click% × 0.45)<br />
+                  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- (Form% × 0.65))
+                </div>
+              </div>
+
+              <div class="card-glass" style="padding:20px;flex:1;">
+                <h3 style="font-size:16.5px;font-weight:800;margin-bottom:12px;">เกณฑ์จัดระดับความเสี่ยงแผนก</h3>
+                <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+                  <div style="display:flex;gap:10px;align-items:center;">
+                    <span class="pill" style="background:rgba(244,63,94,0.25);color:#fda4af;min-width:74px;justify-content:center;">High</span>
+                    <span style="color:#e2e8f0;">Form Rate ≥ 15% หรือ Click Rate ≥ 35%</span>
+                  </div>
+                  <div style="display:flex;gap:10px;align-items:center;">
+                    <span class="pill" style="background:rgba(245,158,11,0.22);color:#fcd34d;min-width:74px;justify-content:center;">Medium</span>
+                    <span style="color:#e2e8f0;">Click Rate ≥ 18% หรือ Report Rate &lt; 25%</span>
+                  </div>
+                  <div style="display:flex;gap:10px;align-items:center;">
+                    <span class="pill" style="background:rgba(16,185,129,0.22);color:#6ee7b7;min-width:74px;justify-content:center;">Low</span>
+                    <span style="color:#e2e8f0;">ผ่านเกณฑ์ความปลอดภัยและการรายงาน</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • Executive Dashboard &amp; Department Risk Scoring</span>
+          <span>ตัวเลขใน Mockup ใช้เพื่อสาธิตการแสดงผลจากสูตรจริงใน metrics.ts</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 10: RBAC & COMPLIANCE (ISO 27001 / NIST CSF 2.0)
+           ========================================================= -->
+      <section class="slide theme-light" data-title="ความปลอดภัย RBAC และมาตรฐาน ISO / NIST" data-notes="ระบบควบคุมสิทธิ์ผู้ใช้ด้วย RBAC แบ่งเป็น 4 บทบาท และจับคู่ผลลัพธ์จากแคมเปญเข้ากับข้อกำหนด ISO/IEC 27001:2022 และ NIST CSF 2.0 พร้อมปุ่ม Export CSV (UTF-8 BOM เปิดใน Excel ภาษาไทยไม่เพี้ยน) และ JSON">
+        <div class="bg-dots-light"></div>
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-light">09 • GOVERNANCE &amp; COMPLIANCE</span>
+          <span class="slide-page-badge">10 / 11</span>
+        </div>
+
+        <div class="slide-body">
+          <h2 class="slide-title">ควบคุมสิทธิ์ RBAC &amp; <span class="gradient-text-dark">หลักฐานตรวจประเมินมาตรฐาน</span></h2>
+          <p class="slide-sub" style="margin-bottom:20px;">
+            แบ่งหน้าที่ชัดเจนตามหลัก Least Privilege และสร้างหลักฐาน Audit ที่พร้อมยื่นตรวจประเมินได้ทันที
+          </p>
+
+          <div class="grid-2" style="flex:1;">
+            <!-- Left: 4 Roles RBAC -->
+            <div class="card-white" style="padding:22px;display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <h3 style="font-size:18px;font-weight:800;margin-bottom:14px;">Role-Based Access Control (4 บทบาท)</h3>
+                <div style="display:flex;flex-direction:column;gap:10px;">
+                  <div style="padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;">
+                      <span>1. System Admin</span><span class="mono" style="color:#0284c7;font-size:12px;">6/6 Permissions</span>
+                    </div>
+                    <div style="font-size:12.5px;color:#475569;margin-top:3px;">จัดการผู้ใช้ สิทธิ์ แคมเปญ เทมเพลต อบรม และส่งออกรายงานทั้งหมด</div>
+                  </div>
+                  <div style="padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;">
+                      <span>2. Security Analyst</span><span class="mono" style="color:#4f46e5;font-size:12px;">5/6 Permissions</span>
+                    </div>
+                    <div style="font-size:12.5px;color:#475569;margin-top:3px;">นำเข้ารายชื่อ สร้างเทมเพลต รันแคมเปญ มอบหมายอบรม และส่งออกหลักฐาน</div>
+                  </div>
+                  <div style="padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;">
+                      <span>3. Trainer (HR)</span><span class="mono" style="color:#059669;font-size:12px;">2/6 Permissions</span>
+                    </div>
+                    <div style="font-size:12.5px;color:#475569;margin-top:3px;">มอบหมายคอร์สฝึกอบรมพนักงาน และดูผล Compliance</div>
+                  </div>
+                  <div style="padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;">
+                      <span>4. Auditor</span><span class="mono" style="color:#d97706;font-size:12px;">Read &amp; Export</span>
+                    </div>
+                    <div style="font-size:12.5px;color:#475569;margin-top:3px;">ตรวจสอบหลักฐานและส่งออกรายงาน ISO 27001 / NIST CSF (Read-Only)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: ISO & NIST Control Mapping -->
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <div class="card-white" style="padding:22px;flex:1;">
+                <h3 style="font-size:18px;font-weight:800;margin-bottom:14px;">Standard Control Mapping</h3>
+                <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+                  <div style="padding:11px 14px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;">
+                    <div style="font-weight:800;color:#047857;">ISO/IEC 27001:2022 — A.6.3 &amp; Clause 7.3</div>
+                    <div style="color:#065f46;margin-top:2px;">Information security awareness, education and training</div>
+                  </div>
+                  <div style="padding:11px 14px;border-radius:12px;background:#f0f9ff;border:1px solid #bae6fd;">
+                    <div style="font-weight:800;color:#0369a1;">NIST CSF 2.0 — PR.AT-01</div>
+                    <div style="color:#075985;margin-top:2px;">อบรมและวัดระดับความตระหนักรู้ของบุคลากรทั้งองค์กร</div>
+                  </div>
+                  <div style="padding:11px 14px;border-radius:12px;background:#eef2ff;border:1px solid #c7d2fe;">
+                    <div style="font-weight:800;color:#4338ca;">NIST CSF 2.0 — PR.AT-02</div>
+                    <div style="color:#3730a3;margin-top:2px;">Role-based training เฉพาะแผนก (เช่น Finance BEC / IT)</div>
+                  </div>
+                  <div style="padding:11px 14px;border-radius:12px;background:#fffbeb;border:1px solid #fde68a;">
+                    <div style="font-weight:800;color:#b45309;">NIST CSF 2.0 — DE.CM-09</div>
+                    <div style="color:#92400e;margin-top:2px;">ติดตามอัตราการรายงานอีเมลต้องสงสัย (Report Rate)</div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="background:#0f172a;border-radius:18px;padding:16px 20px;color:#fff;display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div style="font-weight:700;font-size:14.5px;">One-Click Audit Evidence Export</div>
+                  <div style="font-size:12.5px;color:#94a3b8;">CSV (UTF-8 BOM รองรับภาษาไทยใน Excel) และ JSON Schema</div>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <span class="mono" style="background:#10b981;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;">.CSV</span>
+                  <span class="mono" style="background:#0ea5e9;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:700;">.JSON</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • RBAC &amp; International Compliance</span>
+          <span>หน้าจัดการมาตรฐาน: /compliance/ &amp; /users/</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 11: ROADMAP, TECH STACK & FINALE
+           ========================================================= -->
+      <section class="slide theme-dark" data-title="สรุป แผนการใช้งานจริง และ Q&A" data-notes="สรุปสั้นๆ: ระบบพร้อมใช้งานแล้วทั้ง Frontend, Cloudflare Worker และ D1 Database ขั้นตอนถัดไปแนะนำเริ่มทดสอบกลุ่มนำร่อง (Pilot) ก่อนขยายผลทั้งองค์กรในทุกไตรมาส ขอบคุณและเปิดรับคำถามครับ">
+        <div class="bg-grid-dark"></div>
+        <div class="orb" style="width:450px;height:450px;background:rgba(16,185,129,0.16);bottom:-150px;right:-100px;"></div>
+        <div class="orb" style="width:340px;height:340px;background:rgba(14,165,233,0.18);top:-100px;left:-80px;"></div>
+
+        <div class="slide-top">
+          <span class="eyebrow eyebrow-dark">10 • ROLLOUT &amp; CONCLUSION</span>
+          <span class="slide-page-badge">11 / 11</span>
+        </div>
+
+        <div class="slide-body" style="justify-content:space-between;">
+          <div>
+            <h2 class="slide-title" style="font-size:38px;">พร้อมขับเคลื่อนวัฒนธรรม <span class="gradient-text">Cyber Resilience</span></h2>
+            <p class="slide-sub">
+              แนวทางการนำ <strong>PhishGuard TH</strong> ไปใช้งานจริงอย่างเป็นขั้นตอนภายใน บมจ. เชียงใหม่โฟรเซ่นฟูดส์
+            </p>
+          </div>
+
+          <!-- 3-Phase Rollout -->
+          <div class="grid-3" style="margin:18px 0;">
+            <div class="card-glass" style="padding:22px;border-top:3px solid #38bdf8;">
+              <div class="mono" style="font-size:12px;color:#7dd3fc;font-weight:700;margin-bottom:6px;">PHASE 1 • PILOT</div>
+              <h3 style="font-size:18px;font-weight:800;margin-bottom:8px;">ทดสอบกลุ่มนำร่อง (IT &amp; HR)</h3>
+              <p style="font-size:13.5px;color:#cbd5e1;line-height:1.55;">
+                เชื่อมต่อ Email Provider ตั้งค่า Open Window ตรวจวัด Tracking Pixel และทดสอบระบบ Quiz
+              </p>
+            </div>
+            <div class="card-glass" style="padding:22px;border-top:3px solid #818cf8;">
+              <div class="mono" style="font-size:12px;color:#c4b5fd;font-weight:700;margin-bottom:6px;">PHASE 2 • ORGANIZATION</div>
+              <h3 style="font-size:18px;font-weight:800;margin-bottom:8px;">ขยายผลครอบคลุมทุกแผนก</h3>
+              <p style="font-size:13.5px;color:#cbd5e1;line-height:1.55;">
+                รันแคมเปญตามบริบทงาน เช่น BEC สำหรับบัญชี/การเงิน และ Notice สำหรับปฏิบัติการ ครบ 102+ บัญชี
+              </p>
+            </div>
+            <div class="card-glass" style="padding:22px;border-top:3px solid #34d399;">
+              <div class="mono" style="font-size:12px;color:#6ee7b7;font-weight:700;margin-bottom:6px;">PHASE 3 • AUDIT &amp; IMPROVE</div>
+              <h3 style="font-size:18px;font-weight:800;margin-bottom:8px;">ทบทวนรายไตรมาส &amp; Audit</h3>
+              <p style="font-size:13.5px;color:#cbd5e1;line-height:1.55;">
+                ติดตามแนวโน้ม Click/Report Rate ส่งออกหลักฐาน ISO 27001 / NIST CSF และจัดอบรมเฉพาะแผนกเสี่ยงสูง
+              </p>
+            </div>
+          </div>
+
+          <!-- Tech Stack + Thank You Strip -->
+          <div class="card-glass" style="padding:24px 28px;display:flex;align-items:center;justify-content:space-between;gap:24px;">
+            <div>
+              <div style="font-size:24px;font-weight:800;color:#fff;margin-bottom:6px;">ขอบคุณครับ • Q&amp;A</div>
+              <div style="font-size:14px;color:#cbd5e1;">พร้อมสาธิตการใช้งานจริง (Live Demo) และตอบข้อซักถาม</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:560px;">
+              <span class="pill" style="background:rgba(255,255,255,0.09);color:#e2e8f0;">Next.js 16.4</span>
+              <span class="pill" style="background:rgba(255,255,255,0.09);color:#e2e8f0;">React 19</span>
+              <span class="pill" style="background:rgba(255,255,255,0.09);color:#e2e8f0;">Tailwind CSS 4</span>
+              <span class="pill" style="background:rgba(255,255,255,0.09);color:#7dd3fc;">Cloudflare Workers</span>
+              <span class="pill" style="background:rgba(255,255,255,0.09);color:#6ee7b7;">Cloudflare D1</span>
+              <span class="pill" style="background:rgba(255,255,255,0.09);color:#fcd34d;">Apps Script / Brevo / Resend</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="slide-footer">
+          <span>PhishGuard TH • Chiang Mai Frozen Foods Public Co., Ltd.</span>
+          <span>กด P หรือปุ่ม Export PDF เพื่อบันทึกเป็นไฟล์ PDF 16:9</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Floating Presenter Toolbar -->
+  <div class="controls-bar" id="controlsBar">
+    <button class="ctrl-btn" id="prevBtn" title="ก่อนหน้า (←)">← ก่อนหน้า</button>
+    <span class="slide-counter" id="slideCounter">01 / 11</span>
+    <button class="ctrl-btn" id="nextBtn" title="ถัดไป (→ / Space)">ถัดไป →</button>
+    <div class="ctrl-divider"></div>
+    <button class="ctrl-btn" id="gridBtn" title="ภาพรวมทุกสไลด์ (G)">⊞ ภาพรวม</button>
+    <button class="ctrl-btn" id="notesBtn" title="สคริปต์พูด (N)">📝 สคริปต์</button>
+    <button class="ctrl-btn" id="fullBtn" title="เต็มหน้าจอ (F)">⛶ เต็มจอ</button>
+    <button class="ctrl-btn primary" id="pdfBtn" title="พิมพ์ / บันทึกเป็น PDF 16:9 (P)">⬇ Export PDF</button>
+  </div>
+
+  <!-- Speaker Notes Drawer -->
+  <aside class="notes-drawer" id="notesDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <strong style="font-size:14px;color:#38bdf8;">📝 Speaker Notes</strong>
+      <button class="ctrl-btn" id="closeNotesBtn" style="height:26px;padding:0 10px;font-size:12px;">ปิด</button>
+    </div>
+    <div id="notesTitle" style="font-size:13px;font-weight:700;color:#fff;margin-bottom:8px;"></div>
+    <p id="notesBody" style="font-size:13.5px;line-height:1.65;color:#cbd5e1;"></p>
+  </aside>
+
+  <!-- Grid Overview Modal -->
+  <div class="overview-modal" id="overviewModal">
+    <div class="overview-header">
+      <div>
+        <h2 style="font-size:22px;font-weight:800;">ภาพรวมสไลด์ทั้งหมด (11 หน้า)</h2>
+        <p style="font-size:13px;color:#94a3b8;">คลิกที่การ์ดเพื่อกระโดดไปยังสไลด์ที่ต้องการ</p>
+      </div>
+      <button class="ctrl-btn" id="closeGridBtn">✕ ปิดภาพรวม (Esc)</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <script>
+    (function () {
+      const stage = document.getElementById("stage");
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const progressBar = document.getElementById("progressBar");
+      const slideCounter = document.getElementById("slideCounter");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const gridBtn = document.getElementById("gridBtn");
+      const closeGridBtn = document.getElementById("closeGridBtn");
+      const overviewModal = document.getElementById("overviewModal");
+      const overviewGrid = document.getElementById("overviewGrid");
+      const notesBtn = document.getElementById("notesBtn");
+      const closeNotesBtn = document.getElementById("closeNotesBtn");
+      const notesDrawer = document.getElementById("notesDrawer");
+      const notesTitle = document.getElementById("notesTitle");
+      const notesBody = document.getElementById("notesBody");
+      const fullBtn = document.getElementById("fullBtn");
+      const pdfBtn = document.getElementById("pdfBtn");
+
+      let current = 0;
+
+      function fitStage() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const padX = vw < 800 ? 16 : 48;
+        const padY = 92;
+        const scale = Math.min((vw - padX) / 1280, (vh - padY) / 720, 1.45);
+        stage.style.transform = `scale(${Math.max(scale, 0.25)})`;
+      }
+
+      function renderSlide(index) {
+        current = Math.max(0, Math.min(slides.length - 1, index));
+        slides.forEach((s, i) => s.classList.toggle("active", i === current));
+        const num = String(current + 1).padStart(2, "0");
+        const total = String(slides.length).padStart(2, "0");
+        slideCounter.textContent = `${num} / ${total}`;
+        progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+
+        const activeSlide = slides[current];
+        notesTitle.textContent = `${num}. ${activeSlide.dataset.title || ""}`;
+        notesBody.textContent = activeSlide.dataset.notes || "";
+
+        document.querySelectorAll(".thumb-card").forEach((card, i) => {
+          card.classList.toggle("active", i === current);
+        });
+      }
+
+      function buildOverview() {
+        overviewGrid.innerHTML = "";
+        slides.forEach((s, i) => {
+          const card = document.createElement("div");
+          card.className = `thumb-card ${i === current ? "active" : ""}`;
+          const num = String(i + 1).padStart(2, "0");
+          const isDark = s.classList.contains("theme-dark");
+          card.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span class="mono" style="font-size:12px;color:#38bdf8;font-weight:700;">SLIDE ${num}</span>
+              <span style="font-size:11px;padding:2px 8px;border-radius:99px;background:${isDark ? "rgba(56,189,248,0.16)" : "rgba(255,255,255,0.12)"};color:#cbd5e1;">
+                ${isDark ? "Dark Theme" : "Light Theme"}
+              </span>
+            </div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:6px;line-height:1.35;">${s.dataset.title || ""}</div>
+            <div style="font-size:12px;color:#94a3b8;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+              ${s.dataset.notes || ""}
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            renderSlide(i);
+            overviewModal.classList.remove("open");
+          });
+          overviewGrid.appendChild(card);
+        });
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      }
+
+      prevBtn.addEventListener("click", () => renderSlide(current - 1));
+      nextBtn.addEventListener("click", () => renderSlide(current + 1));
+
+      gridBtn.addEventListener("click", () => {
+        buildOverview();
+        overviewModal.classList.toggle("open");
+      });
+      closeGridBtn.addEventListener("click", () => overviewModal.classList.remove("open"));
+
+      notesBtn.addEventListener("click", () => notesDrawer.classList.toggle("open"));
+      closeNotesBtn.addEventListener("click", () => notesDrawer.classList.remove("open"));
+
+      fullBtn.addEventListener("click", toggleFullscreen);
+      pdfBtn.addEventListener("click", () => window.print());
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+          e.preventDefault();
+          renderSlide(current + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          renderSlide(current - 1);
+        } else if (e.key === "Home") {
+          renderSlide(0);
+        } else if (e.key === "End") {
+          renderSlide(slides.length - 1);
+        } else if (e.key.toLowerCase() === "g") {
+          buildOverview();
+          overviewModal.classList.toggle("open");
+        } else if (e.key.toLowerCase() === "n") {
+          notesDrawer.classList.toggle("open");
+        } else if (e.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        } else if (e.key.toLowerCase() === "p") {
+          e.preventDefault();
+          window.print();
+        } else if (e.key === "Escape") {
+          overviewModal.classList.remove("open");
+          notesDrawer.classList.remove("open");
+        }
+      });
+
+      window.addEventListener("resize", fitStage);
+      fitStage();
+      renderSlide(0);
+    })();
+  </script>
+</body>
+</html>
