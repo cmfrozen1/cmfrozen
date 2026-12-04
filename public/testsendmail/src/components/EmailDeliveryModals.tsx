@@ -424,7 +424,7 @@ interface SendRealEmailModalProps {
     campaignId: string,
     sentTargets: EmailRecipientTarget[],
     openWindowHours?: number
-  ) => void;
+  ) => Promise<void> | void;
 }
 
 const PRESET_OPEN_HOURS = ["1", "6", "12", "24", "48", "72"];
@@ -565,6 +565,7 @@ export function SendRealEmailModal({
 
     const succeeded: EmailRecipientTarget[] = [];
     const failed: { email: string; error: string }[] = [];
+    const beaconPromises: Promise<void>[] = [];
     let lastQuota: number | undefined;
     let lastAccountEmail: string | undefined;
     const isPlainConnectivityTest = sendMode === "test" && safeTestMode;
@@ -599,19 +600,21 @@ export function SendRealEmailModal({
         });
         if (res.remainingQuota !== undefined) lastQuota = res.remainingQuota;
         if (res.accountEmail) lastAccountEmail = res.accountEmail;
-        void sendTrackingBeacon(
-          {
-            campaignId: campaign.id,
-            recordId: target.id,
-            email: target.email,
-            name: target.name,
-            employeeCode: target.employeeCode,
-            department: target.department,
-            status: "not_opened",
-            sentAt,
-            openDeadlineAt,
-          },
-          settings.appsScriptUrl
+        beaconPromises.push(
+          sendTrackingBeacon(
+            {
+              campaignId: campaign.id,
+              recordId: target.id,
+              email: target.email,
+              name: target.name,
+              employeeCode: target.employeeCode,
+              department: target.department,
+              status: "not_opened",
+              sentAt,
+              openDeadlineAt,
+            },
+            settings.appsScriptUrl
+          )
         );
       } else {
         failed.push({
@@ -622,16 +625,20 @@ export function SendRealEmailModal({
       setProgress({ sent: i + 1, total: activeTargets.length });
     }
 
-    setSending(false);
-    setProgress(null);
+    if (beaconPromises.length > 0) {
+      await Promise.all(beaconPromises);
+    }
 
     if (succeeded.length > 0) {
-      onSentRecorded(
+      await onSentRecorded(
         campaign.id,
         succeeded,
         effectiveOpenHours > 0 ? effectiveOpenHours : undefined
       );
     }
+
+    setSending(false);
+    setProgress(null);
 
     if (failed.length === 0) {
       const quotaNote =

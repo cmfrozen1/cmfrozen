@@ -889,8 +889,8 @@ export default function CampaignsPage() {
           setSendingCampaign(null);
           setSettingsModalOpen(true);
         }}
-        onSentRecorded={(campaignId, targets, openWindowHours) => {
-          recordSentEmailTargets(campaignId, targets, openWindowHours);
+        onSentRecorded={async (campaignId, targets, openWindowHours) => {
+          await recordSentEmailTargets(campaignId, targets, openWindowHours);
         }}
       />
     </div>

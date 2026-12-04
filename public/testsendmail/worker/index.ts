@@ -655,9 +655,20 @@ async function processExpiredUnopenedEmails(env: WorkerEnv): Promise<number> {
          AND t.open_deadline_at != ''
          AND t.open_deadline_at <= ?
          AND NOT EXISTS (
+           SELECT 1 FROM telemetry_events newer
+           WHERE newer.campaign_id = t.campaign_id
+             AND newer.status = 'not_opened'
+             AND newer.id > t.id
+             AND (
+               (t.record_id != '' AND newer.record_id = t.record_id)
+               OR (t.email != '' AND lower(newer.email) = lower(t.email))
+             )
+         )
+         AND NOT EXISTS (
            SELECT 1 FROM telemetry_events e
            WHERE e.campaign_id = t.campaign_id
              AND e.status IN ('opened', 'clicked', 'form_interacted', 'reported', 'unopened_expired')
+             AND e.created_at >= COALESCE(NULLIF(t.sent_at, ''), t.created_at)
              AND (
                (t.record_id != '' AND e.record_id = t.record_id)
                OR (t.email != '' AND lower(e.email) = lower(t.email))
@@ -694,7 +705,16 @@ async function processExpiredUnopenedEmails(env: WorkerEnv): Promise<number> {
       const deadlineAt = row.open_deadline_at;
 
       await env.DB.prepare(
-        "INSERT OR IGNORE INTO unopened_logs (campaign_id, record_id, email, name, employee_code, department, sent_at, deadline_at, logged_at, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'unopened_expired')"
+        `INSERT INTO unopened_logs (campaign_id, record_id, email, name, employee_code, department, sent_at, deadline_at, logged_at, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'unopened_expired')
+         ON CONFLICT(campaign_id, record_id, email) DO UPDATE SET
+           name = excluded.name,
+           employee_code = excluded.employee_code,
+           department = excluded.department,
+           sent_at = excluded.sent_at,
+           deadline_at = excluded.deadline_at,
+           logged_at = excluded.logged_at,
+           status = 'unopened_expired'`
       )
         .bind(
           row.campaign_id,
@@ -820,10 +840,10 @@ async function handleGetEvents(url: URL, env: WorkerEnv): Promise<Response> {
     const campaignId = url.searchParams.get("campaignId")?.trim() || "";
     const stmt = campaignId
       ? env.DB.prepare(
-          "SELECT campaign_id, record_id, email, name, employee_code, department, status, sent_at, open_deadline_at, quiz_score, training_completed, created_at FROM telemetry_events WHERE campaign_id = ? ORDER BY id ASC LIMIT 1000"
+          "SELECT campaign_id, record_id, email, name, employee_code, department, status, sent_at, open_deadline_at, quiz_score, training_completed, created_at FROM telemetry_events WHERE campaign_id = ? ORDER BY id DESC LIMIT 1000"
         ).bind(campaignId)
       : env.DB.prepare(
-          "SELECT campaign_id, record_id, email, name, employee_code, department, status, sent_at, open_deadline_at, quiz_score, training_completed, created_at FROM telemetry_events ORDER BY id ASC LIMIT 1000"
+          "SELECT campaign_id, record_id, email, name, employee_code, department, status, sent_at, open_deadline_at, quiz_score, training_completed, created_at FROM telemetry_events ORDER BY id DESC LIMIT 1000"
         );
 
     const { results } = await stmt.all<{
@@ -841,7 +861,7 @@ async function handleGetEvents(url: URL, env: WorkerEnv): Promise<Response> {
       created_at: string;
     }>();
 
-    const events = (results ?? []).map((row) => ({
+    const events = (results ?? []).reverse().map((row) => ({
       campaignId: row.campaign_id,
       recordId: row.record_id,
       email: row.email,

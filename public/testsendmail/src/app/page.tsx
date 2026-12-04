@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSimulation } from "@/context/SimulationContext";
 import {
@@ -75,17 +75,24 @@ export default function DashboardPage() {
     campaigns,
     telemetry,
     unopenedLogs,
+    isHydrated,
     assignTraining,
     updateTelemetryStatus,
     simulateActivityTick,
     syncExternalTrackingEvents,
     syncUnopenedLogs,
     evaluateExpiredOpenWindows,
+    refreshRemoteState,
     clearUnopenedLogs,
     removeTelemetryRecord,
     clearTelemetry,
   } = useSimulation();
   const [syncingEvents, setSyncingEvents] = useState(false);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    void refreshRemoteState(true);
+  }, [isHydrated, refreshRemoteState]);
 
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>("all");
   const [selectedDepartment, setSelectedDepartment] = useState<
@@ -138,10 +145,10 @@ export default function DashboardPage() {
       }
       if (q) {
         const matchText =
-          record.name.toLowerCase().includes(q) ||
-          record.employeeCode.toLowerCase().includes(q) ||
-          record.email.toLowerCase().includes(q) ||
-          record.role.toLowerCase().includes(q);
+          (record.name || "").toLowerCase().includes(q) ||
+          (record.employeeCode || "").toLowerCase().includes(q) ||
+          (record.email || "").toLowerCase().includes(q) ||
+          (record.role || "").toLowerCase().includes(q);
         if (!matchText) return false;
       }
       return true;
@@ -732,7 +739,8 @@ export default function DashboardPage() {
                 </tr>
               ) : (
                 filteredEmployees.map((emp) => {
-                  const badge = STATUS_BADGE[emp.status];
+                  const badge =
+                    STATUS_BADGE[emp.status] ?? STATUS_BADGE.not_opened;
                   return (
                     <tr key={emp.id} className="hover:bg-slate-50/80">
                       <td className="px-5 py-3.5">
