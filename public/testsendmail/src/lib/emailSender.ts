@@ -58,6 +58,32 @@ export interface ExternalTrackingEvent {
 
 const SETTINGS_STORAGE_KEY = "phishguard_email_settings_v1";
 
+export const DEFAULT_WORKER_API_ORIGIN =
+  "https://phishguard-sim-th.testsendmail.workers.dev";
+
+export function getApiOrigin(): string {
+  const envOrigin = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+  if (envOrigin) {
+    return envOrigin.replace(/\/+$/, "");
+  }
+  if (typeof window !== "undefined") {
+    const { hostname, port } = window.location;
+    if (hostname.endsWith(".workers.dev")) {
+      return "";
+    }
+    if ((hostname === "localhost" || hostname === "127.0.0.1") && port === "8787") {
+      return "";
+    }
+    return DEFAULT_WORKER_API_ORIGIN;
+  }
+  return DEFAULT_WORKER_API_ORIGIN;
+}
+
+export function buildApiUrl(path: string): string {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${getApiOrigin()}${normalizedPath}`;
+}
+
 export const DEFAULT_EMAIL_SETTINGS: EmailDeliverySettings = {
   provider: "apps_script",
   appsScriptUrl: "",
@@ -237,7 +263,9 @@ export function saveEmailSettings(settings: EmailDeliverySettings): EmailDeliver
 
 export async function fetchRemoteEmailSettings(): Promise<Partial<EmailDeliverySettings> | null> {
   try {
-    const res = await fetch("/api/email-settings", { cache: "no-store" });
+    const res = await fetch(buildApiUrl("/api/email-settings"), {
+      cache: "no-store",
+    });
     if (!res.ok) return null;
     const data = (await res.json()) as {
       ok?: boolean;
@@ -255,7 +283,7 @@ export async function saveRemoteEmailSettings(
 ): Promise<boolean> {
   try {
     const trimmedKey = settings.apiKey.trim();
-    const res = await fetch("/api/email-settings", {
+    const res = await fetch(buildApiUrl("/api/email-settings"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -317,7 +345,7 @@ export interface ServerEmailDefaults {
 
 export async function fetchServerEmailDefaults(): Promise<ServerEmailDefaults> {
   try {
-    const res = await fetch("/api/health");
+    const res = await fetch(buildApiUrl("/api/health"));
     if (!res.ok) return { appsScript: false, brevo: false, resend: false };
     const data = (await res.json()) as {
       ok?: boolean;
@@ -401,9 +429,20 @@ export function buildOpenPixelUrl(
   campaignId: string,
   recipient: EmailRecipientTarget
 ): string {
-  const cleanOrigin = (
-    baseUrl || "https://phishguard-sim-th.testsendmail.workers.dev"
-  ).replace(/\/+$/, "");
+  const trimmedBase = baseUrl.trim().replace(/\/+$/, "");
+  let cleanOrigin = DEFAULT_WORKER_API_ORIGIN;
+  if (trimmedBase) {
+    try {
+      const parsed = new URL(trimmedBase);
+      if (parsed.hostname.endsWith(".workers.dev")) {
+        cleanOrigin = trimmedBase;
+      } else {
+        cleanOrigin = getApiOrigin() || DEFAULT_WORKER_API_ORIGIN;
+      }
+    } catch {
+      cleanOrigin = getApiOrigin() || DEFAULT_WORKER_API_ORIGIN;
+    }
+  }
   const params = buildTrackingQuery(campaignId, recipient);
   return `${cleanOrigin}/api/open?${params.toString()}`;
 }
@@ -768,7 +807,7 @@ export async function sendRealEmail(
   }
 ): Promise<SendEmailResult> {
   try {
-    const res = await fetch("/api/send-email", {
+    const res = await fetch(buildApiUrl("/api/send-email"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -853,7 +892,9 @@ export async function pingAppsScript(webhookUrl: string): Promise<{
 
   try {
     const res = await fetch(
-      `/api/apps-script?action=ping&webhookUrl=${encodeURIComponent(cleanUrl)}`
+      buildApiUrl(
+        `/api/apps-script?action=ping&webhookUrl=${encodeURIComponent(cleanUrl)}`
+      )
     );
     if (res.status !== 404) {
       return (await res.json()) as {
@@ -893,7 +934,9 @@ export async function fetchTrackedEvents(
     });
     if (cleanUrl) params.set("webhookUrl", cleanUrl);
     if (campaignId) params.set("campaignId", campaignId);
-    const res = await fetch(`/api/apps-script?${params.toString()}`);
+    const res = await fetch(
+      buildApiUrl(`/api/apps-script?${params.toString()}`)
+    );
     if (res.status !== 404) {
       const data = (await res.json()) as {
         ok?: boolean;
@@ -937,9 +980,12 @@ export async function fetchWorkerEvents(
     const params = new URLSearchParams();
     if (campaignId) params.set("campaignId", campaignId);
     const qs = params.toString();
-    const res = await fetch(`/api/events${qs ? `?${qs}` : ""}`, {
-      cache: "no-store",
-    });
+    const res = await fetch(
+      buildApiUrl(`/api/events${qs ? `?${qs}` : ""}`),
+      {
+        cache: "no-store",
+      }
+    );
     if (!res.ok) {
       return { ok: false, events: [] };
     }
@@ -962,7 +1008,7 @@ export async function clearWorkerEvents(params?: {
   campaignId?: string;
   recordId?: string;
 }): Promise<void> {
-  await fetch("/api/events/clear", {
+  await fetch(buildApiUrl("/api/events/clear"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(params ?? {}),
@@ -976,9 +1022,12 @@ export async function fetchUnopenedLogs(
     const params = new URLSearchParams();
     if (campaignId) params.set("campaignId", campaignId);
     const qs = params.toString();
-    const res = await fetch(`/api/unopened-logs${qs ? `?${qs}` : ""}`, {
-      cache: "no-store",
-    });
+    const res = await fetch(
+      buildApiUrl(`/api/unopened-logs${qs ? `?${qs}` : ""}`),
+      {
+        cache: "no-store",
+      }
+    );
     if (!res.ok) {
       return { ok: false, logs: [] };
     }
@@ -1001,7 +1050,7 @@ export async function clearUnopenedLogsApi(params?: {
   campaignId?: string;
   id?: string;
 }): Promise<void> {
-  await fetch("/api/unopened-logs/clear", {
+  await fetch(buildApiUrl("/api/unopened-logs/clear"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(params ?? {}),
@@ -1018,7 +1067,7 @@ export async function sendTrackingBeacon(
   });
 
   await Promise.all([
-    fetch("/api/track", {
+    fetch(buildApiUrl("/api/track"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: payload,

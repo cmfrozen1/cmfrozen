@@ -42,12 +42,32 @@ interface SendEmailBody {
   };
 }
 
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Max-Age": "86400",
+};
+
+function withCors(response: Response): Response {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    headers.set(key, value);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
+      ...CORS_HEADERS,
     },
   });
 }
@@ -353,7 +373,178 @@ async function ensureTelemetryTable(db: D1Database): Promise<void> {
     .run()
     .catch(() => null);
 
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS app_state (state_key TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at TEXT NOT NULL)"
+    )
+    .run();
+
   schemaInitialized = true;
+}
+
+type AppStateKey =
+  | "templates"
+  | "campaigns"
+  | "recipients"
+  | "users"
+  | "telemetry";
+
+const ALL_STATE_KEYS: AppStateKey[] = [
+  "templates",
+  "campaigns",
+  "recipients",
+  "users",
+  "telemetry",
+];
+
+const ALLOWED_STATE_KEYS = new Set<AppStateKey>(ALL_STATE_KEYS);
+
+async function handleGetAppState(url: URL, env: WorkerEnv): Promise<Response> {
+  if (!env.DB) {
+    return jsonResponse({ ok: true, state: {}, updatedAt: {}, storage: "none" });
+  }
+
+  try {
+    await ensureTelemetryTable(env.DB);
+    const singleKey = url.searchParams.get("key")?.trim();
+    const multiKeys = url.searchParams.get("keys")?.trim();
+    const requestedKeys: AppStateKey[] = [];
+
+    if (singleKey && ALLOWED_STATE_KEYS.has(singleKey as AppStateKey)) {
+      requestedKeys.push(singleKey as AppStateKey);
+    } else if (multiKeys) {
+      for (const part of multiKeys.split(",")) {
+        const trimmed = part.trim() as AppStateKey;
+        if (ALLOWED_STATE_KEYS.has(trimmed)) {
+          requestedKeys.push(trimmed);
+        }
+      }
+    } else {
+      requestedKeys.push(...ALL_STATE_KEYS);
+    }
+
+    const { results } = await env.DB.prepare(
+      "SELECT state_key, payload, updated_at FROM app_state"
+    ).all<{
+      state_key: string;
+      payload: string;
+      updated_at: string;
+    }>();
+
+    const rowsByKey = new Map<string, { payload: string; updatedAt: string }>();
+    for (const row of results ?? []) {
+      rowsByKey.set(row.state_key, {
+        payload: row.payload,
+        updatedAt: row.updated_at,
+      });
+    }
+
+    const state: Partial<Record<AppStateKey, unknown[] | null>> = {};
+    const updatedAt: Partial<Record<AppStateKey, string>> = {};
+
+    for (const key of requestedKeys) {
+      const entry = rowsByKey.get(key);
+      if (!entry) {
+        state[key] = null;
+        continue;
+      }
+      try {
+        const parsed = JSON.parse(entry.payload) as unknown;
+        state[key] = Array.isArray(parsed) ? parsed : null;
+        if (entry.updatedAt) {
+          updatedAt[key] = entry.updatedAt;
+        }
+      } catch {
+        state[key] = null;
+      }
+    }
+
+    return jsonResponse({ ok: true, state, updatedAt });
+  } catch {
+    return jsonResponse(
+      { ok: false, error: "Failed to read app state from D1" },
+      500
+    );
+  }
+}
+
+async function handleSaveAppState(
+  request: Request,
+  env: WorkerEnv
+): Promise<Response> {
+  if (!env.DB) {
+    return jsonResponse({ ok: true, savedKeys: [], storage: "none" });
+  }
+
+  const body = (await request.json().catch(() => null)) as {
+    key?: string;
+    data?: unknown;
+    updates?: Record<string, unknown>;
+  } | null;
+
+  if (!body) {
+    return jsonResponse({ ok: false, error: "Invalid JSON payload" }, 400);
+  }
+
+  const entries: Array<{ key: AppStateKey; data: unknown[] }> = [];
+
+  if (body.key !== undefined) {
+    if (!ALLOWED_STATE_KEYS.has(body.key as AppStateKey)) {
+      return jsonResponse({ ok: false, error: "Invalid state key" }, 400);
+    }
+    if (!Array.isArray(body.data)) {
+      return jsonResponse(
+        { ok: false, error: "State data must be an array" },
+        400
+      );
+    }
+    entries.push({ key: body.key as AppStateKey, data: body.data });
+  }
+
+  if (body.updates && typeof body.updates === "object") {
+    for (const [k, v] of Object.entries(body.updates)) {
+      if (!ALLOWED_STATE_KEYS.has(k as AppStateKey) || !Array.isArray(v)) {
+        return jsonResponse(
+          { ok: false, error: `Invalid state update for key: ${k}` },
+          400
+        );
+      }
+      entries.push({ key: k as AppStateKey, data: v });
+    }
+  }
+
+  if (entries.length === 0) {
+    return jsonResponse(
+      { ok: false, error: "No state entries provided" },
+      400
+    );
+  }
+
+  try {
+    await ensureTelemetryTable(env.DB);
+    const nowIso = new Date().toISOString();
+    const savedKeys: AppStateKey[] = [];
+
+    for (const entry of entries) {
+      await env.DB.prepare(
+        `INSERT INTO app_state (state_key, payload, updated_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(state_key) DO UPDATE SET
+           payload = excluded.payload,
+           updated_at = excluded.updated_at`
+      )
+        .bind(entry.key, JSON.stringify(entry.data), nowIso)
+        .run();
+      savedKeys.push(entry.key);
+    }
+
+    return jsonResponse({ ok: true, savedKeys, updatedAt: nowIso });
+  } catch {
+    return jsonResponse(
+      { ok: false, error: "Failed to save app state to D1" },
+      500
+    );
+  }
 }
 
 interface StoredEmailSettings {
@@ -725,12 +916,21 @@ async function handleGetUnopenedLogs(url: URL, env: WorkerEnv): Promise<Response
 const workerHandler = {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const url = new URL(request.url);
+    const pathname =
+      url.pathname.startsWith("/api/") && url.pathname.length > 5
+        ? url.pathname.replace(/\/+$/, "")
+        : url.pathname;
 
-    if (url.pathname === "/api/health" && request.method === "GET") {
+    if (pathname.startsWith("/api/") && request.method === "OPTIONS") {
+      return withCors(new Response(null, { status: 204 }));
+    }
+
+    if (pathname === "/api/health" && request.method === "GET") {
       const saved = env.DB ? await getSavedEmailSettings(env.DB) : null;
       return jsonResponse({
         ok: true,
         hasTelemetryDb: Boolean(env.DB),
+        stateStorage: Boolean(env.DB),
         hasServerDefaults: {
           appsScript: Boolean(env.GAS_WEBHOOK_URL || saved?.appsScriptUrl),
           brevo: Boolean(
@@ -743,7 +943,15 @@ const workerHandler = {
       });
     }
 
-    if (url.pathname === "/api/email-settings" && request.method === "GET") {
+    if (pathname === "/api/state" && request.method === "GET") {
+      return handleGetAppState(url, env);
+    }
+
+    if (pathname === "/api/state" && request.method === "POST") {
+      return handleSaveAppState(request, env);
+    }
+
+    if (pathname === "/api/email-settings" && request.method === "GET") {
       if (!env.DB) {
         return jsonResponse({ ok: true, settings: null, storage: "none" });
       }
@@ -754,7 +962,7 @@ const workerHandler = {
       });
     }
 
-    if (url.pathname === "/api/email-settings" && request.method === "POST") {
+    if (pathname === "/api/email-settings" && request.method === "POST") {
       if (!env.DB) {
         return jsonResponse(
           { ok: true, settings: null, storage: "none" },
@@ -800,15 +1008,15 @@ const workerHandler = {
       });
     }
 
-    if (url.pathname === "/api/send-email" && request.method === "POST") {
+    if (pathname === "/api/send-email" && request.method === "POST") {
       return handleSendEmail(request, env);
     }
 
-    if (url.pathname === "/api/apps-script" && request.method === "GET") {
+    if (pathname === "/api/apps-script" && request.method === "GET") {
       return handleAppsScriptProxyGet(url, env);
     }
 
-    if (url.pathname === "/api/open" && request.method === "GET") {
+    if (pathname === "/api/open" && request.method === "GET") {
       const campaignId = url.searchParams.get("campaign")?.trim() || "";
       const recordId = url.searchParams.get("emp")?.trim() || "";
       const email = url.searchParams.get("email")?.trim() || "";
@@ -828,24 +1036,26 @@ const workerHandler = {
         });
       }
 
-      return new Response(TRANSPARENT_GIF_BYTES, {
-        status: 200,
-        headers: {
-          "Content-Type": "image/gif",
-          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
-        },
-      });
+      return withCors(
+        new Response(TRANSPARENT_GIF_BYTES, {
+          status: 200,
+          headers: {
+            "Content-Type": "image/gif",
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+          },
+        })
+      );
     }
 
-    if (url.pathname === "/api/events" && request.method === "GET") {
+    if (pathname === "/api/events" && request.method === "GET") {
       return handleGetEvents(url, env);
     }
 
-    if (url.pathname === "/api/unopened-logs" && request.method === "GET") {
+    if (pathname === "/api/unopened-logs" && request.method === "GET") {
       return handleGetUnopenedLogs(url, env);
     }
 
-    if (url.pathname === "/api/unopened-logs/clear" && request.method === "POST") {
+    if (pathname === "/api/unopened-logs/clear" && request.method === "POST") {
       if (!env.DB) {
         return jsonResponse({ ok: true, cleared: true });
       }
@@ -875,7 +1085,7 @@ const workerHandler = {
       }
     }
 
-    if (url.pathname === "/api/events/clear" && request.method === "POST") {
+    if (pathname === "/api/events/clear" && request.method === "POST") {
       if (!env.DB) {
         return jsonResponse({ ok: true, cleared: true });
       }
@@ -909,7 +1119,7 @@ const workerHandler = {
       }
     }
 
-    if (url.pathname === "/api/track" && request.method === "POST") {
+    if (pathname === "/api/track" && request.method === "POST") {
       const payload = (await request.json().catch(() => null)) as Partial<TelemetryEventInput> | null;
       if (!payload?.campaignId || !payload.status) {
         return jsonResponse({ ok: false, error: "Invalid telemetry payload" }, 400);

@@ -1,7 +1,14 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { SEED_USERS } from "@/data/seedData";
+import { fetchRemoteAppState, saveRemoteAppState } from "@/lib/stateSync";
 import {
   Department,
   PermissionKey,
@@ -50,17 +57,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [users, setUsers] = useState<SystemUser[]>(SEED_USERS);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [isAuthHydrated, setIsAuthHydrated] = useState(false);
+  const usersRef = useRef<SystemUser[]>(SEED_USERS);
+  const lastRemoteFetchRef = useRef<number>(0);
+
+  const commitUsers = (nextUsers: SystemUser[], persistRemote = true) => {
+    usersRef.current = nextUsers;
+    setUsers(nextUsers);
+    if (persistRemote) {
+      void saveRemoteAppState({ users: nextUsers });
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (cancelled) return;
+    void (async () => {
+      let localUsers: SystemUser[] = SEED_USERS;
       try {
         const savedUsers = window.localStorage.getItem(USERS_STORAGE_KEY);
         const parsedUsers = savedUsers
           ? (JSON.parse(savedUsers) as SystemUser[])
           : SEED_USERS;
         if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
+          localUsers = parsedUsers;
+          usersRef.current = parsedUsers;
           setUsers(parsedUsers);
         }
 
@@ -71,16 +90,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } catch {
         // Ignore storage parse failures
+      }
+
+      try {
+        const remote = await fetchRemoteAppState(["users"]);
+        if (cancelled) return;
+        lastRemoteFetchRef.current = Date.now();
+        if (remote?.ok) {
+          const remoteUsers = remote.state.users;
+          if (Array.isArray(remoteUsers) && remoteUsers.length > 0) {
+            const typed = remoteUsers as SystemUser[];
+            usersRef.current = typed;
+            setUsers(typed);
+          } else if (remoteUsers === null) {
+            void saveRemoteAppState({ users: localUsers });
+          }
+        }
+      } catch {
+        // Fall back to localUsers when offline
       } finally {
         if (!cancelled) {
           setIsAuthHydrated(true);
         }
       }
-    });
+    })();
     return () => {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isAuthHydrated) return;
+    const syncOnFocus = () => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - lastRemoteFetchRef.current < 5000) return;
+      lastRemoteFetchRef.current = now;
+      void fetchRemoteAppState(["users"]).then((remote) => {
+        const remoteUsers = remote?.state.users;
+        if (Array.isArray(remoteUsers) && remoteUsers.length > 0) {
+          const typed = remoteUsers as SystemUser[];
+          usersRef.current = typed;
+          setUsers(typed);
+        }
+      });
+    };
+    window.addEventListener("focus", syncOnFocus);
+    document.addEventListener("visibilitychange", syncOnFocus);
+    return () => {
+      window.removeEventListener("focus", syncOnFocus);
+      document.removeEventListener("visibilitychange", syncOnFocus);
+    };
+  }, [isAuthHydrated]);
 
   useEffect(() => {
     if (!isAuthHydrated) return;
@@ -129,11 +190,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     const ts = nowFormatted();
-    setUsers((prev) =>
-      prev.map((u) =>
-        u.id === matched.id ? { ...u, lastLoginAt: ts } : u
-      )
+    const nextUsers = usersRef.current.map((u) =>
+      u.id === matched.id ? { ...u, lastLoginAt: ts } : u
     );
+    commitUsers(nextUsers);
     setCurrentUserId(matched.id);
     return { ok: true };
   };
@@ -178,36 +238,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active: true,
       createdAt: new Date().toISOString().slice(0, 10),
     };
-    setUsers((prev) => [...prev, created]);
+    commitUsers([...usersRef.current, created]);
     return { ok: true, user: created };
   };
 
   const updateUserRole = (userId: string, role: UserRole) => {
-    setUsers((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, role } : u))
+    commitUsers(
+      usersRef.current.map((u) => (u.id === userId ? { ...u, role } : u))
     );
   };
 
   const toggleUserActive = (userId: string) => {
-    setUsers((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, active: !u.active } : u))
+    commitUsers(
+      usersRef.current.map((u) =>
+        u.id === userId ? { ...u, active: !u.active } : u
+      )
     );
   };
 
   const resetUserPassword = (userId: string, newPassword: string) => {
-    setUsers((prev) =>
-      prev.map((u) =>
+    commitUsers(
+      usersRef.current.map((u) =>
         u.id === userId ? { ...u, password: newPassword } : u
       )
     );
   };
 
   const deleteUser = (userId: string) => {
-    setUsers((prev) => prev.filter((u) => u.id !== userId));
+    commitUsers(usersRef.current.filter((u) => u.id !== userId));
   };
 
   const resetUsersToDefault = () => {
-    setUsers(SEED_USERS);
+    commitUsers(SEED_USERS);
     try {
       window.localStorage.removeItem(USERS_STORAGE_KEY);
     } catch {

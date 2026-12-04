@@ -34,6 +34,11 @@ import {
   type EmailRecipientTarget,
   type ExternalTrackingEvent,
 } from "@/lib/emailSender";
+import {
+  type AppStateKey,
+  fetchRemoteAppState,
+  saveRemoteAppState,
+} from "@/lib/stateSync";
 
 interface SimulationStore {
   templates: PhishingTemplate[];
@@ -259,17 +264,94 @@ export function SimulationProvider({
     useState<ImportedRecipient[]>(SEED_RECIPIENTS);
   const [unopenedLogs, setUnopenedLogs] = useState<UnopenedEmailLog[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
+  const templatesRef = useRef<PhishingTemplate[]>(SEED_TEMPLATES);
+  const campaignsRef = useRef<Campaign[]>(SEED_CAMPAIGNS);
+  const recipientsRef = useRef<ImportedRecipient[]>(SEED_RECIPIENTS);
   const telemetryRef = useRef<EmployeeTelemetry[]>(SEED_TELEMETRY);
   const lastSyncMsRef = useRef<number>(0);
+
+  useEffect(() => {
+    templatesRef.current = templates;
+  }, [templates]);
+
+  useEffect(() => {
+    campaignsRef.current = campaigns;
+  }, [campaigns]);
+
+  useEffect(() => {
+    recipientsRef.current = recipients;
+  }, [recipients]);
 
   useEffect(() => {
     telemetryRef.current = telemetry;
   }, [telemetry]);
 
+  const applyTemplates = useCallback(
+    (next: PhishingTemplate[], persistRemote = true) => {
+      templatesRef.current = next;
+      setTemplates(next);
+      if (persistRemote) {
+        void saveRemoteAppState({ templates: next });
+      }
+    },
+    []
+  );
+
+  const applyCampaigns = useCallback(
+    (next: Campaign[], persistRemote = true) => {
+      campaignsRef.current = next;
+      setCampaigns(next);
+      if (persistRemote) {
+        void saveRemoteAppState({ campaigns: next });
+      }
+    },
+    []
+  );
+
+  const applyRecipients = useCallback(
+    (next: ImportedRecipient[], persistRemote = true) => {
+      recipientsRef.current = next;
+      setRecipients(next);
+      if (persistRemote) {
+        void saveRemoteAppState({ recipients: next });
+      }
+    },
+    []
+  );
+
+  const applyTelemetry = useCallback(
+    (next: EmployeeTelemetry[], persistRemote = true) => {
+      telemetryRef.current = next;
+      setTelemetry(next);
+      if (persistRemote) {
+        void saveRemoteAppState({ telemetry: next });
+      }
+    },
+    []
+  );
+
   useEffect(() => {
     let cancelled = false;
-    void Promise.resolve().then(() => {
-      if (cancelled) return;
+    const seedDeptById = new Map(
+      SEED_RECIPIENTS.map((r) => [r.id, r.department])
+    );
+    const legacyBuckets = new Set<string>(ALL_DEPARTMENTS);
+    const migrateRecipients = (items: ImportedRecipient[]) =>
+      items.map((r) => {
+        const updatedSeedDept = seedDeptById.get(r.id);
+        if (updatedSeedDept && legacyBuckets.has(r.department as CoreDepartment)) {
+          return { ...r, department: updatedSeedDept };
+        }
+        return r;
+      });
+
+    void (async () => {
+      let localTemplates = SEED_TEMPLATES;
+      let localCampaigns = SEED_CAMPAIGNS;
+      let localTelemetry = SEED_TELEMETRY;
+      let localRecipients = SEED_RECIPIENTS;
+      let localUnopenedLogs: UnopenedEmailLog[] = [];
+
       try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
         if (saved) {
@@ -281,44 +363,128 @@ export function SimulationProvider({
             unopenedLogs?: UnopenedEmailLog[];
           };
           if (Array.isArray(parsed.templates)) {
-            setTemplates(parsed.templates);
+            localTemplates = parsed.templates;
+            templatesRef.current = localTemplates;
+            setTemplates(localTemplates);
           }
           if (Array.isArray(parsed.campaigns)) {
-            setCampaigns(parsed.campaigns);
+            localCampaigns = parsed.campaigns;
+            campaignsRef.current = localCampaigns;
+            setCampaigns(localCampaigns);
           }
           if (Array.isArray(parsed.telemetry)) {
-            setTelemetry(parsed.telemetry);
+            localTelemetry = parsed.telemetry;
+            telemetryRef.current = localTelemetry;
+            setTelemetry(localTelemetry);
           }
           if (Array.isArray(parsed.recipients)) {
-            const seedDeptById = new Map(
-              SEED_RECIPIENTS.map((r) => [r.id, r.department])
-            );
-            const legacyBuckets = new Set<string>(ALL_DEPARTMENTS);
-            setRecipients(
-              parsed.recipients.map((r) => {
-                const updatedSeedDept = seedDeptById.get(r.id);
-                if (
-                  updatedSeedDept &&
-                  legacyBuckets.has(r.department as CoreDepartment)
-                ) {
-                  return { ...r, department: updatedSeedDept };
-                }
-                return r;
-              })
-            );
+            localRecipients = migrateRecipients(parsed.recipients);
+            recipientsRef.current = localRecipients;
+            setRecipients(localRecipients);
           }
           if (Array.isArray(parsed.unopenedLogs)) {
-            setUnopenedLogs(parsed.unopenedLogs);
+            localUnopenedLogs = parsed.unopenedLogs;
+            setUnopenedLogs(localUnopenedLogs);
           }
         }
       } catch {
         // Fall back silently to default seed data if localStorage is unavailable or malformed
+      }
+
+      try {
+        const [remoteState, eventsRes, logsRes] = await Promise.all([
+          fetchRemoteAppState([
+            "templates",
+            "campaigns",
+            "recipients",
+            "telemetry",
+          ]),
+          fetchWorkerEvents(),
+          fetchUnopenedLogs(),
+        ]);
+        if (cancelled) return;
+
+        const seedUpdates: Partial<Record<AppStateKey, unknown[]>> = {};
+
+        let resolvedTemplates = localTemplates;
+        let resolvedCampaigns = localCampaigns;
+        let resolvedRecipients = localRecipients;
+        let resolvedTelemetry = localTelemetry;
+
+        if (remoteState?.ok) {
+          if (Array.isArray(remoteState.state.templates)) {
+            resolvedTemplates = remoteState.state.templates as PhishingTemplate[];
+          } else if (remoteState.state.templates === null) {
+            seedUpdates.templates = localTemplates;
+          }
+
+          if (Array.isArray(remoteState.state.campaigns)) {
+            resolvedCampaigns = remoteState.state.campaigns as Campaign[];
+          } else if (remoteState.state.campaigns === null) {
+            seedUpdates.campaigns = localCampaigns;
+          }
+
+          if (Array.isArray(remoteState.state.recipients)) {
+            resolvedRecipients = migrateRecipients(
+              remoteState.state.recipients as ImportedRecipient[]
+            );
+          } else if (remoteState.state.recipients === null) {
+            seedUpdates.recipients = localRecipients;
+          }
+
+          if (Array.isArray(remoteState.state.telemetry)) {
+            resolvedTelemetry = remoteState.state
+              .telemetry as EmployeeTelemetry[];
+          } else if (remoteState.state.telemetry === null) {
+            seedUpdates.telemetry = localTelemetry;
+          }
+        }
+
+        if (eventsRes.ok && eventsRes.events.length > 0) {
+          const merged = mergeExternalEvents(
+            resolvedTelemetry,
+            eventsRes.events,
+            nowFormatted()
+          );
+          resolvedTelemetry = merged.next;
+          if (merged.applied > 0 && remoteState?.ok) {
+            seedUpdates.telemetry = resolvedTelemetry;
+          }
+        }
+
+        templatesRef.current = resolvedTemplates;
+        campaignsRef.current = resolvedCampaigns;
+        recipientsRef.current = resolvedRecipients;
+        telemetryRef.current = resolvedTelemetry;
+
+        setTemplates(resolvedTemplates);
+        setCampaigns(resolvedCampaigns);
+        setRecipients(resolvedRecipients);
+        setTelemetry(resolvedTelemetry);
+
+        if (logsRes.ok && logsRes.logs.length > 0) {
+          setUnopenedLogs((prev) =>
+            mergeUnopenedLogList(
+              prev.length > 0 ? prev : localUnopenedLogs,
+              logsRes.logs
+            )
+          );
+        }
+
+        if (Object.keys(seedUpdates).length > 0) {
+          void saveRemoteAppState(seedUpdates);
+        }
+
+        lastSyncMsRef.current = Date.now();
+      } catch {
+        // Ignore remote sync error and proceed with local data
       } finally {
         if (!cancelled) {
           setIsHydrated(true);
         }
       }
-    });
+    })();
+
     return () => {
       cancelled = true;
     };
@@ -350,7 +516,7 @@ export function SimulationProvider({
       id: `tpl-custom-${Date.now()}`,
       isCustom: true,
     };
-    setTemplates((prev) => [created, ...prev]);
+    applyTemplates([created, ...templatesRef.current]);
     return created;
   };
 
@@ -358,15 +524,15 @@ export function SimulationProvider({
     templateId: string,
     patch: Omit<PhishingTemplate, "id" | "isCustom">
   ) => {
-    setTemplates((prev) =>
-      prev.map((t) =>
+    applyTemplates(
+      templatesRef.current.map((t) =>
         t.id === templateId ? { ...t, ...patch, id: t.id, isCustom: true } : t
       )
     );
   };
 
   const deleteTemplate = (templateId: string) => {
-    setTemplates((prev) => prev.filter((t) => t.id !== templateId));
+    applyTemplates(templatesRef.current.filter((t) => t.id !== templateId));
   };
 
   const createCampaign = (
@@ -379,7 +545,7 @@ export function SimulationProvider({
       createdAt: today,
       status: "Draft",
     };
-    setCampaigns((prev) => [created, ...prev]);
+    applyCampaigns([created, ...campaignsRef.current]);
     return created;
   };
 
@@ -387,24 +553,38 @@ export function SimulationProvider({
     campaignId: string,
     openWindowHours?: number
   ) => {
-    setCampaigns((prev) =>
-      prev.map((c) =>
+    applyCampaigns(
+      campaignsRef.current.map((c) =>
         c.id === campaignId ? { ...c, openWindowHours } : c
       )
     );
   };
 
   const deleteCampaign = (campaignId: string) => {
-    setCampaigns((prev) => prev.filter((c) => c.id !== campaignId));
-    setTelemetry((prev) => prev.filter((t) => t.campaignId !== campaignId));
-    setUnopenedLogs((prev) => prev.filter((l) => l.campaignId !== campaignId));
-    setRecipients((prev) =>
-      prev.map((r) =>
-        r.assignedCampaignId === campaignId
-          ? { ...r, assignedCampaignId: undefined }
-          : r
-      )
+    const nextCampaigns = campaignsRef.current.filter(
+      (c) => c.id !== campaignId
     );
+    const nextTelemetry = telemetryRef.current.filter(
+      (t) => t.campaignId !== campaignId
+    );
+    const nextRecipients = recipientsRef.current.map((r) =>
+      r.assignedCampaignId === campaignId
+        ? { ...r, assignedCampaignId: undefined }
+        : r
+    );
+    campaignsRef.current = nextCampaigns;
+    telemetryRef.current = nextTelemetry;
+    recipientsRef.current = nextRecipients;
+    setCampaigns(nextCampaigns);
+    setTelemetry(nextTelemetry);
+    setUnopenedLogs((prev) => prev.filter((l) => l.campaignId !== campaignId));
+    setRecipients(nextRecipients);
+    void saveRemoteAppState({
+      campaigns: nextCampaigns,
+      telemetry: nextTelemetry,
+      recipients: nextRecipients,
+    });
+    void clearWorkerEvents({ campaignId });
   };
 
   const importRecipients = (
@@ -412,8 +592,9 @@ export function SimulationProvider({
     assignCampaignId?: string
   ): { addedCount: number; telemetryCreatedCount: number } => {
     const today = new Date().toISOString().slice(0, 10);
+    const currentRecipients = recipientsRef.current;
     const existingEmails = new Set(
-      recipients.map((r) => r.email.toLowerCase())
+      currentRecipients.map((r) => r.email.toLowerCase())
     );
     const newRecipients: ImportedRecipient[] = [];
 
@@ -425,21 +606,28 @@ export function SimulationProvider({
         ...item,
         email: item.email.trim(),
         employeeCode:
-          item.employeeCode.trim() || `IMP-${recipients.length + idx + 101}`,
+          item.employeeCode.trim() ||
+          `IMP-${currentRecipients.length + idx + 101}`,
         id: `rec-imp-${Date.now()}-${idx}`,
         importedAt: today,
         assignedCampaignId: assignCampaignId || item.assignedCampaignId,
       });
     });
 
+    const remoteUpdates: Partial<Record<AppStateKey, unknown[]>> = {};
+
     if (newRecipients.length > 0) {
-      setRecipients((prev) => [...newRecipients, ...prev]);
+      const nextRecipients = [...newRecipients, ...currentRecipients];
+      recipientsRef.current = nextRecipients;
+      setRecipients(nextRecipients);
+      remoteUpdates.recipients = nextRecipients;
     }
 
     let telemetryCreatedCount = 0;
     if (assignCampaignId) {
+      const currentTelemetry = telemetryRef.current;
       const existingCampaignEmails = new Set(
-        telemetry
+        currentTelemetry
           .filter((t) => t.campaignId === assignCampaignId)
           .map((t) => t.email.toLowerCase())
       );
@@ -466,8 +654,15 @@ export function SimulationProvider({
           })
         );
         telemetryCreatedCount = newTelemetry.length;
-        setTelemetry((prev) => [...newTelemetry, ...prev]);
+        const nextTelemetry = [...newTelemetry, ...currentTelemetry];
+        telemetryRef.current = nextTelemetry;
+        setTelemetry(nextTelemetry);
+        remoteUpdates.telemetry = nextTelemetry;
       }
+    }
+
+    if (Object.keys(remoteUpdates).length > 0) {
+      void saveRemoteAppState(remoteUpdates);
     }
 
     return {
@@ -477,14 +672,18 @@ export function SimulationProvider({
   };
 
   const removeRecipient = (recipientId: string) => {
-    setRecipients((prev) => prev.filter((r) => r.id !== recipientId));
+    applyRecipients(
+      recipientsRef.current.filter((r) => r.id !== recipientId)
+    );
   };
 
   const launchCampaignSimulation = (campaignId: string): number => {
-    const targetCampaign = campaigns.find((c) => c.id === campaignId);
+    const targetCampaign = campaignsRef.current.find(
+      (c) => c.id === campaignId
+    );
     if (!targetCampaign) return 0;
 
-    const existingForCampaign = telemetry.filter(
+    const existingForCampaign = telemetryRef.current.filter(
       (t) => t.campaignId === campaignId
     );
     const ts = nowFormatted();
@@ -499,12 +698,15 @@ export function SimulationProvider({
     ];
 
     let generatedCount = 0;
+    const remoteUpdates: Partial<Record<AppStateKey, unknown[]>> = {};
 
     if (existingForCampaign.length === 0) {
-      const targetStaff = recipients.filter(
+      const targetStaff = recipientsRef.current.filter(
         (s) =>
-          matchesTargetDepartments(s.department, targetCampaign.targetDepartments) ||
-          s.assignedCampaignId === campaignId
+          matchesTargetDepartments(
+            s.department,
+            targetCampaign.targetDepartments
+          ) || s.assignedCampaignId === campaignId
       );
 
       const newRecords: EmployeeTelemetry[] = targetStaff.map((staff, idx) => {
@@ -545,14 +747,19 @@ export function SimulationProvider({
       });
 
       generatedCount = newRecords.length;
-      setTelemetry((prev) => [...newRecords, ...prev]);
+      const nextTelemetry = [...newRecords, ...telemetryRef.current];
+      telemetryRef.current = nextTelemetry;
+      setTelemetry(nextTelemetry);
+      remoteUpdates.telemetry = nextTelemetry;
     }
 
-    setCampaigns((prev) =>
-      prev.map((c) =>
-        c.id === campaignId ? { ...c, status: "Active" } : c
-      )
+    const nextCampaigns = campaignsRef.current.map((c) =>
+      c.id === campaignId ? { ...c, status: "Active" as const } : c
     );
+    campaignsRef.current = nextCampaigns;
+    setCampaigns(nextCampaigns);
+    remoteUpdates.campaigns = nextCampaigns;
+    void saveRemoteAppState(remoteUpdates);
 
     return generatedCount;
   };
@@ -561,33 +768,35 @@ export function SimulationProvider({
     const ts = nowFormatted();
     let updatedCount = 0;
 
-    setTelemetry((prev) =>
-      prev.map((record) => {
-        if (record.campaignId !== campaignId) return record;
-        if (record.status === "not_opened") {
-          updatedCount += 1;
-          return {
-            ...record,
-            status: "opened",
-            openedAt: ts,
-          };
-        }
-        if (record.status === "opened" && updatedCount < 2) {
-          updatedCount += 1;
-          const nextStatus: SimulationStatus =
-            updatedCount % 2 === 0 ? "reported" : "clicked";
-          return {
-            ...record,
-            status: nextStatus,
-            clickedAt: nextStatus === "clicked" ? ts : record.clickedAt,
-            reportedAt: nextStatus === "reported" ? ts : record.reportedAt,
-            trainingAssigned:
-              nextStatus === "clicked" ? true : record.trainingAssigned,
-          };
-        }
-        return record;
-      })
-    );
+    const nextTelemetry = telemetryRef.current.map((record) => {
+      if (record.campaignId !== campaignId) return record;
+      if (record.status === "not_opened") {
+        updatedCount += 1;
+        return {
+          ...record,
+          status: "opened" as const,
+          openedAt: ts,
+        };
+      }
+      if (record.status === "opened" && updatedCount < 2) {
+        updatedCount += 1;
+        const nextStatus: SimulationStatus =
+          updatedCount % 2 === 0 ? "reported" : "clicked";
+        return {
+          ...record,
+          status: nextStatus,
+          clickedAt: nextStatus === "clicked" ? ts : record.clickedAt,
+          reportedAt: nextStatus === "reported" ? ts : record.reportedAt,
+          trainingAssigned:
+            nextStatus === "clicked" ? true : record.trainingAssigned,
+        };
+      }
+      return record;
+    });
+
+    if (updatedCount > 0) {
+      applyTelemetry(nextTelemetry);
+    }
 
     return updatedCount;
   };
@@ -597,8 +806,8 @@ export function SimulationProvider({
     status: SimulationStatus
   ) => {
     const ts = nowFormatted();
-    setTelemetry((prev) =>
-      prev.map((r) => {
+    applyTelemetry(
+      telemetryRef.current.map((r) => {
         if (r.id !== recordId) return r;
         const needsTraining =
           status === "clicked" || status === "form_interacted";
@@ -606,7 +815,9 @@ export function SimulationProvider({
           ...r,
           status,
           unopenedLoggedAt:
-            status === "unopened_expired" ? r.unopenedLoggedAt ?? ts : r.unopenedLoggedAt,
+            status === "unopened_expired"
+              ? r.unopenedLoggedAt ?? ts
+              : r.unopenedLoggedAt,
           openedAt: isOpenedStatus(status) ? r.openedAt ?? ts : undefined,
           clickedAt:
             status === "clicked" || status === "form_interacted"
@@ -622,8 +833,8 @@ export function SimulationProvider({
   };
 
   const assignTraining = (recordId: string) => {
-    setTelemetry((prev) =>
-      prev.map((r) =>
+    applyTelemetry(
+      telemetryRef.current.map((r) =>
         r.id === recordId ? { ...r, trainingAssigned: true } : r
       )
     );
@@ -631,8 +842,8 @@ export function SimulationProvider({
 
   const completeTraining = (recordId: string, quizScore: number) => {
     const ts = nowFormatted();
-    setTelemetry((prev) =>
-      prev.map((r) =>
+    applyTelemetry(
+      telemetryRef.current.map((r) =>
         r.id === recordId
           ? {
               ...r,
@@ -651,7 +862,9 @@ export function SimulationProvider({
     targets: EmailRecipientTarget[],
     openWindowHours?: number
   ): number => {
-    const targetCampaign = campaigns.find((c) => c.id === campaignId);
+    const targetCampaign = campaignsRef.current.find(
+      (c) => c.id === campaignId
+    );
     const effectiveHours =
       openWindowHours !== undefined
         ? openWindowHours
@@ -663,8 +876,9 @@ export function SimulationProvider({
         ? new Date(nowMs + effectiveHours * 3600_000).toISOString()
         : undefined;
 
+    const currentTelemetry = telemetryRef.current;
     const existingEmails = new Set(
-      telemetry
+      currentTelemetry
         .filter((t) => t.campaignId === campaignId)
         .map((t) => t.email.toLowerCase())
     );
@@ -702,10 +916,12 @@ export function SimulationProvider({
       });
     }
 
+    const remoteUpdates: Partial<Record<AppStateKey, unknown[]>> = {};
+
     if (newRecords.length > 0 || updatesByEmail.size > 0) {
-      setTelemetry((prev) => [
+      const nextTelemetry = [
         ...newRecords,
-        ...prev.map((r) => {
+        ...currentTelemetry.map((r) => {
           if (r.campaignId !== campaignId) return r;
           const upd = updatesByEmail.get(r.email.toLowerCase());
           if (!upd) return r;
@@ -719,20 +935,25 @@ export function SimulationProvider({
             openDeadlineAt: upd.openDeadlineAt ?? r.openDeadlineAt,
           };
         }),
-      ]);
+      ];
+      telemetryRef.current = nextTelemetry;
+      setTelemetry(nextTelemetry);
+      remoteUpdates.telemetry = nextTelemetry;
     }
 
-    setCampaigns((prev) =>
-      prev.map((c) => {
-        if (c.id !== campaignId) return c;
-        return {
-          ...c,
-          status: c.status === "Draft" ? "Active" : c.status,
-          openWindowHours:
-            openWindowHours !== undefined ? openWindowHours : c.openWindowHours,
-        };
-      })
-    );
+    const nextCampaigns = campaignsRef.current.map((c) => {
+      if (c.id !== campaignId) return c;
+      return {
+        ...c,
+        status: c.status === "Draft" ? ("Active" as const) : c.status,
+        openWindowHours:
+          openWindowHours !== undefined ? openWindowHours : c.openWindowHours,
+      };
+    });
+    campaignsRef.current = nextCampaigns;
+    setCampaigns(nextCampaigns);
+    remoteUpdates.campaigns = nextCampaigns;
+    void saveRemoteAppState(remoteUpdates);
 
     return newRecords.length;
   };
@@ -751,7 +972,8 @@ export function SimulationProvider({
   }): string => {
     const ts = nowFormatted();
     const lowerEmail = input.email?.trim().toLowerCase();
-    const matchExisting = telemetry.find(
+    const currentTelemetry = telemetryRef.current;
+    const matchExisting = currentTelemetry.find(
       (r) =>
         (input.recordId && r.id === input.recordId) ||
         (lowerEmail &&
@@ -768,8 +990,8 @@ export function SimulationProvider({
       input.status === "clicked" || input.status === "form_interacted";
 
     if (matchExisting) {
-      setTelemetry((prev) =>
-        prev.map((r) => {
+      applyTelemetry(
+        currentTelemetry.map((r) => {
           if (r.id !== matchExisting.id) return r;
           const nextStatus =
             r.status === "reported" ||
@@ -827,7 +1049,7 @@ export function SimulationProvider({
       trainingCompletedAt: input.trainingCompleted ? ts : undefined,
     };
 
-    setTelemetry((prev) => [newRecord, ...prev]);
+    applyTelemetry([newRecord, ...currentTelemetry]);
     return resolvedId;
   };
 
@@ -835,11 +1057,17 @@ export function SimulationProvider({
     (events: ExternalTrackingEvent[]): number => {
       if (events.length === 0) return 0;
       const ts = nowFormatted();
-      const { applied } = mergeExternalEvents(telemetryRef.current, events, ts);
-      setTelemetry((prev) => mergeExternalEvents(prev, events, ts).next);
+      const { next, applied } = mergeExternalEvents(
+        telemetryRef.current,
+        events,
+        ts
+      );
+      if (applied > 0) {
+        applyTelemetry(next);
+      }
       return applied;
     },
-    []
+    [applyTelemetry]
   );
 
   const syncUnopenedLogs = useCallback((logs: UnopenedEmailLog[]) => {
@@ -860,17 +1088,16 @@ export function SimulationProvider({
     if (expiredRecords.length === 0) return 0;
 
     const expiredIds = new Set(expiredRecords.map((r) => r.id));
-    setTelemetry((prev) =>
-      prev.map((r) =>
-        expiredIds.has(r.id) && r.status === "not_opened"
-          ? {
-              ...r,
-              status: "unopened_expired",
-              unopenedLoggedAt: r.unopenedLoggedAt ?? ts,
-            }
-          : r
-      )
+    const nextTelemetry = telemetryRef.current.map((r) =>
+      expiredIds.has(r.id) && r.status === "not_opened"
+        ? {
+            ...r,
+            status: "unopened_expired" as const,
+            unopenedLoggedAt: r.unopenedLoggedAt ?? ts,
+          }
+        : r
     );
+    applyTelemetry(nextTelemetry);
 
     const newLogs: UnopenedEmailLog[] = expiredRecords.map((r) => ({
       id: `local-unopened-${r.id}`,
@@ -888,7 +1115,7 @@ export function SimulationProvider({
 
     setUnopenedLogs((prev) => mergeUnopenedLogList(prev, newLogs));
     return expiredRecords.length;
-  }, []);
+  }, [applyTelemetry]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -899,20 +1126,58 @@ export function SimulationProvider({
       if (!force && now - lastSyncMsRef.current < 3000) return;
       lastSyncMsRef.current = now;
       evaluateExpiredOpenWindows();
-      const [eventsRes, logsRes] = await Promise.all([
+      const [remoteState, eventsRes, logsRes] = await Promise.all([
+        fetchRemoteAppState([
+          "templates",
+          "campaigns",
+          "recipients",
+          "telemetry",
+        ]),
         fetchWorkerEvents(),
         fetchUnopenedLogs(),
       ]);
       if (cancelled) return;
-      if (eventsRes.ok && eventsRes.events.length > 0) {
+
+      if (remoteState?.ok) {
+        if (Array.isArray(remoteState.state.templates)) {
+          applyTemplates(
+            remoteState.state.templates as PhishingTemplate[],
+            false
+          );
+        }
+        if (Array.isArray(remoteState.state.campaigns)) {
+          applyCampaigns(remoteState.state.campaigns as Campaign[], false);
+        }
+        if (Array.isArray(remoteState.state.recipients)) {
+          applyRecipients(
+            remoteState.state.recipients as ImportedRecipient[],
+            false
+          );
+        }
+        if (Array.isArray(remoteState.state.telemetry)) {
+          const baseTelemetry = remoteState.state
+            .telemetry as EmployeeTelemetry[];
+          if (eventsRes.ok && eventsRes.events.length > 0) {
+            const merged = mergeExternalEvents(
+              baseTelemetry,
+              eventsRes.events,
+              nowFormatted()
+            );
+            applyTelemetry(merged.next, merged.applied > 0);
+          } else {
+            applyTelemetry(baseTelemetry, false);
+          }
+        } else if (eventsRes.ok && eventsRes.events.length > 0) {
+          syncExternalTrackingEvents(eventsRes.events);
+        }
+      } else if (eventsRes.ok && eventsRes.events.length > 0) {
         syncExternalTrackingEvents(eventsRes.events);
       }
+
       if (logsRes.ok && logsRes.logs.length > 0) {
         syncUnopenedLogs(logsRes.logs);
       }
     };
-
-    void pullServerEvents(true);
 
     const intervalId = window.setInterval(() => {
       evaluateExpiredOpenWindows();
@@ -935,6 +1200,10 @@ export function SimulationProvider({
     };
   }, [
     isHydrated,
+    applyTemplates,
+    applyCampaigns,
+    applyRecipients,
+    applyTelemetry,
     syncExternalTrackingEvents,
     syncUnopenedLogs,
     evaluateExpiredOpenWindows,
@@ -958,26 +1227,32 @@ export function SimulationProvider({
   };
 
   const removeTelemetryRecord = (recordId: string) => {
-    setTelemetry((prev) => prev.filter((r) => r.id !== recordId));
+    applyTelemetry(telemetryRef.current.filter((r) => r.id !== recordId));
     setUnopenedLogs((prev) => prev.filter((l) => l.recordId !== recordId));
     void clearWorkerEvents({ recordId });
   };
 
   const clearTelemetry = (campaignId?: string) => {
     if (campaignId) {
-      setTelemetry((prev) => prev.filter((t) => t.campaignId !== campaignId));
+      applyTelemetry(
+        telemetryRef.current.filter((t) => t.campaignId !== campaignId)
+      );
       setUnopenedLogs((prev) =>
         prev.filter((l) => l.campaignId !== campaignId)
       );
       void clearWorkerEvents({ campaignId });
       return;
     }
-    setTelemetry([]);
+    applyTelemetry([]);
     setUnopenedLogs([]);
     void clearWorkerEvents();
   };
 
   const resetDemoData = () => {
+    templatesRef.current = SEED_TEMPLATES;
+    campaignsRef.current = SEED_CAMPAIGNS;
+    telemetryRef.current = SEED_TELEMETRY;
+    recipientsRef.current = SEED_RECIPIENTS;
     setTemplates(SEED_TEMPLATES);
     setCampaigns(SEED_CAMPAIGNS);
     setTelemetry(SEED_TELEMETRY);
@@ -988,6 +1263,14 @@ export function SimulationProvider({
     } catch {
       // Ignore
     }
+    void saveRemoteAppState({
+      templates: SEED_TEMPLATES,
+      campaigns: SEED_CAMPAIGNS,
+      telemetry: SEED_TELEMETRY,
+      recipients: SEED_RECIPIENTS,
+    });
+    void clearWorkerEvents();
+    void clearUnopenedLogsApi();
   };
 
   return (

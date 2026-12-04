@@ -3649,7 +3649,7 @@ function sendPendingApprovalReminder() {
   return { success: true, data: { pendingCount, sentCount } };
 }
 
-// ========== REMINDER FUNCTION (เฉพาะ Admin/Manager) ==========
+// ========== REMINDER FUNCTION (ผู้จอง และ Admin/Manager) ==========
 function sendMeetingReminders() {
   const bookings = firebaseGet(CONFIG.DB.BOOKINGS) || {};
   const now = new Date();
@@ -3686,12 +3686,7 @@ function sendMeetingReminders() {
     }
   });
 
-  if (adminManagerIds.length === 0) {
-    console.log('⏰ ไม่พบ Admin/Manager ในระบบ');
-    return;
-  }
-
-  console.log(`⏰ ตรวจสอบ reminder ที่จุด: ${reminderPoints.join(', ')} นาที (Admin/Manager ${adminManagerIds.length} คน)`);
+  console.log(`⏰ ตรวจสอบ reminder ที่จุด: ${reminderPoints.join(', ')} นาที (Admin/Manager ${adminManagerIds.length} คน + ผู้จอง)`);
 
   let totalSent = 0;
 
@@ -3725,13 +3720,29 @@ function sendMeetingReminders() {
           'reminder'
         );
 
+        // ส่งให้ผู้จองด้วย โดยเคารพการปิดการแจ้งเตือนรายบุคคล
+        // และรวมรายชื่อเป็น Set เพื่อไม่ส่งซ้ำ หากผู้จองเป็น Admin/Manager อยู่แล้ว
+        const recipientIds = new Set(adminManagerIds);
+        const bookingUser = getUserFromAnyId(booking.userId);
+        if (booking.userId && bookingUser && bookingUser.status === 'active' &&
+            bookingUser.lineUserId && userWantsNotifications(bookingUser)) {
+          recipientIds.add(bookingUser.lineUserId);
+        } else if (booking.userId) {
+          console.log(`⏰ ข้าม reminder สำหรับผู้จอง ${booking.userId}: ไม่พบผู้ใช้, บัญชีไม่ active หรือปิดการแจ้งเตือน`);
+        }
+
+        if (recipientIds.size === 0) {
+          console.log(`⏰ ไม่มีผู้รับ reminder สำหรับการจอง ${booking.bookingId}`);
+          break;
+        }
+
         let sentCount = 0;
-        adminManagerIds.forEach(adminId => {
+        recipientIds.forEach(recipientId => {
           try {
-            const result = sendFlexMessage(adminId, flexMessage);
+            const result = sendFlexMessage(recipientId, flexMessage);
             if (result.success) sentCount++;
           } catch (e) {
-            console.error(`❌ ส่ง reminder ไปยัง ${adminId} ไม่สำเร็จ:`, e);
+            console.error(`❌ ส่ง reminder ไปยัง ${recipientId} ไม่สำเร็จ:`, e);
           }
         });
 
@@ -3743,7 +3754,7 @@ function sendMeetingReminders() {
             lastReminderPoint: point
           });
           totalSent++;
-          console.log(`✅ ส่ง reminder [${point} นาทีก่อน] การจอง ${booking.bookingId} สำเร็จ ${sentCount}/${adminManagerIds.length} คน`);
+          console.log(`✅ ส่ง reminder [${point} นาทีก่อน] การจอง ${booking.bookingId} สำเร็จ ${sentCount}/${recipientIds.size} คน`);
         }
 
         break; // ส่งแค่จุดที่ใกล้ที่สุดต่อการจอง 1 รายการต่อรอบ แล้วหยุด
